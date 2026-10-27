@@ -50,6 +50,20 @@ export const STYLES: CaptionStyle[] = [
   { id: 'bubble', name: 'Bubble', pro: true, mode: 'karaoke', font: DISPLAY, weight: 400, size: 0.075, upper: true, color: '#111111', active: '#ff3d6e', box: '#ffffff', boxText: '#111111', pop: true, maxChars: 22 },
 ];
 
+export const HIGHLIGHT_COLORS = ['#ffe14d', '#4ade80', '#38bdf8', '#ff4fd8', '#ff5c7a', '#ffffff'];
+
+export type CaptionTweaks = { scale: number; color: string | null; upper: boolean | null };
+
+/** Apply user tweaks (size, highlight colour, caps) on top of a preset. */
+export function customize(style: CaptionStyle, t: CaptionTweaks): CaptionStyle {
+  const s = { ...style, size: style.size * t.scale, upper: t.upper ?? style.upper };
+  if (t.color) {
+    if (s.activeBox) s.activeBox = t.color;
+    else s.active = t.color;
+  }
+  return s;
+}
+
 const EMOJI: [RegExp, string][] = [
   [/^(money|cash|dollars?|rich|pay|paid|price|profit)$/, '💰'],
   [/^(fire|hot|lit|amazing|insane|crazy)$/, '🔥'],

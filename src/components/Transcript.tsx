@@ -175,7 +175,7 @@ export default function Transcript({ words, activeIdx, playing, clip, onSeek, on
           {q && <span className="text-xs text-muted">{matches}</span>}
         </div>
       </div>
-      <div ref={box} className="min-h-[200px] flex-1 select-none overflow-y-auto p-4 text-[15px]">
+      <div ref={box} className="max-h-[50vh] min-h-[200px] flex-1 select-none overflow-y-auto p-4 text-[15px] lg:max-h-[60vh]">
         {paras.map((para) => {
           const has = (i: number) => i >= para.from && i < para.to;
           const overlaps = selTo >= para.from && selFrom < para.to;

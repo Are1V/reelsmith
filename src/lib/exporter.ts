@@ -3,6 +3,7 @@ import {
   BlobSource,
   BufferTarget,
   Conversion,
+  ConversionCanceledError,
   Input,
   Mp4OutputFormat,
   Output,
@@ -25,6 +26,7 @@ export type ExportJob = {
   lines: Line[];
   captions: DrawOptions | null;
   onProgress(p: number): void;
+  signal?: AbortSignal;
 };
 
 let aacReady: Promise<void> | null = null;
@@ -86,6 +88,8 @@ export async function exportClip(job: ExportJob): Promise<{ blob: Blob; ext: str
   }
   const lostAudio = conversion.discardedTracks.some((d) => d.track.type === 'audio' && d.reason !== 'discarded_by_user');
   conversion.onProgress = (p) => job.onProgress(p);
+  job.signal?.addEventListener('abort', () => void conversion.cancel());
+  if (job.signal?.aborted) await conversion.cancel();
   await conversion.execute();
 
   const buffer = (output.target as BufferTarget).buffer!;
@@ -95,3 +99,5 @@ export async function exportClip(job: ExportJob): Promise<{ blob: Blob; ext: str
     warning: lostAudio ? 'Your browser could not encode the audio, so this clip is silent. Try Chrome or Edge.' : undefined,
   };
 }
+
+export const isCanceled = (e: unknown) => e instanceof ConversionCanceledError;
