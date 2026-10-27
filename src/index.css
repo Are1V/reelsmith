@@ -1,0 +1,47 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource/anton";
+@import "@fontsource/vazirmatn/400.css";
+@import "@fontsource/vazirmatn/700.css";
+@import "@fontsource/vazirmatn/900.css";
+
+@theme {
+  --font-sans: "Inter Variable", "Vazirmatn", system-ui, sans-serif;
+  --font-display: "Anton", "Vazirmatn", Impact, sans-serif;
+  --color-ink: #0b0b10;
+  --color-panel: #14141c;
+  --color-panel-2: #1c1c27;
+  --color-line: #2a2a38;
+  --color-muted: #9a9ab0;
+  --color-hot: #ff5c7a;
+  --color-warm: #ffb347;
+}
+
+html, body, #root { height: 100%; }
+body {
+  background: var(--color-ink);
+  color: #f4f4f8;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+@utility grad-text {
+  background: linear-gradient(90deg, var(--color-hot), var(--color-warm));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@utility grad-bg { background: linear-gradient(90deg, var(--color-hot), var(--color-warm)); }
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40;
+}
+@utility btn-primary { @apply btn grad-bg text-black hover:brightness-110; }
+@utility btn-ghost { @apply btn border border-line bg-panel-2 text-white hover:bg-line; }
+@utility card { @apply rounded-2xl border border-line bg-panel; }
+@utility label { @apply text-xs font-semibold tracking-wider text-muted uppercase; }
+@utility select { @apply rounded-lg border border-line bg-panel-2 px-2 py-1.5 text-sm outline-none focus:border-hot; }
+
+input[type="range"] { accent-color: var(--color-hot); }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--color-line); border-radius: 10px; }
