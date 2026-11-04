@@ -1,13 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ENERGY_HOP, decodeAudio, energyEnvelope } from '../lib/audio';
+import { loadLogo, saveLogo } from '../lib/brand';
 import { STYLES, customize, type CaptionTweaks } from '../lib/captions';
+import { NO_CUTS, isFiller, keptSegments, keptWords, outputDuration, skipTarget, type CutOptions, type Segment } from '../lib/cuts';
+import { useHistory } from '../lib/history';
 import { heatmap, scoreSentences, suggestClips } from '../lib/hookRadar';
 import { loadProject, projectKey, saveProject } from '../lib/projects';
-import { buildLines, download, formatTime, toSRT, toTXT, toVTT } from '../lib/subtitles';
+import type { LogoOptions, Scene, TitleOptions } from '../lib/scene';
+import { buildLines, download, formatTime, parseSubtitles, toSRT, toTXT, toVTT } from '../lib/subtitles';
 import { transcribe } from '../lib/transcriber';
 import type { Aspect, Clip, ModelSize, TranscribeOptions, Word } from '../lib/types';
+import CleanupPanel from './CleanupPanel';
 import ExportPanel from './ExportPanel';
 import HookRadar from './HookRadar';
+import OverlayPanel from './OverlayPanel';
 import PhonePreview from './PhonePreview';
 import SourcePlayer from './SourcePlayer';
 import StylePanel from './StylePanel';
@@ -32,7 +38,9 @@ const SHORTCUTS: [string, string][] = [
   ['J / L', 'Back / forward 5 s'],
   ['I / O', 'Set clip start / end at playhead'],
   ['Esc', 'Clear clip'],
-  ['Drag words', 'Select a clip'],
+  ['Ctrl/⌘ + Z', 'Undo transcript edit'],
+  ['Ctrl/⌘ + Shift + Z', 'Redo'],
+  ['Drag words', 'Select a clip (or cut, in ✂ mode)'],
   ['Double-click word', 'Fix a word'],
 ];
 
@@ -65,7 +73,8 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
   const [device, setDevice] = useState<'webgpu' | 'wasm' | null>(null);
   const [loadPct, setLoadPct] = useState(0);
   const [prog, setProg] = useState({ done: 0, total: 0 });
-  const [words, setWords] = useState<Word[]>([]);
+  const history = useHistory<Word[]>([]);
+  const words = history.value;
   const cancelRef = useRef<() => void>(() => {});
 
   const [clip, setClip] = useState<Clip | null>(null);
@@ -79,6 +88,15 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
   const [hd, setHd] = useState(false);
   const [exporting, setExporting] = useState<{ pct: number; label: string } | null>(null);
   const [exported, setExported] = useState(0);
+  const [shareable, setShareable] = useState<File | null>(null);
+  const [cutOpts, setCutOpts] = useState<CutOptions>(NO_CUTS);
+  const [title, setTitle] = useState<TitleOptions>({ text: '', style: 'box' });
+  const [titleOn, setTitleOn] = useState(false);
+  const [progressOn, setProgressOn] = useState(false);
+  const [logo, setLogo] = useState<LogoOptions | null>(null);
+  const [palette, setPalette] = useState(0);
+  const [cover, setCover] = useState<ImageBitmap | null>(null);
+  const subsInput = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const [showKeys, setShowKeys] = useState(false);
 
@@ -101,8 +119,13 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
         const saved = await loadProject(projectKey(file));
         if (!alive) return;
         if (saved?.words.length) {
-          setWords(saved.words);
+          history.reset(saved.words);
           setOpts(saved.opts);
+          if (saved.cutOpts) setCutOpts(saved.cutOpts);
+          if (saved.title) {
+            setTitle(saved.title);
+            setTitleOn(!!saved.title.text);
+          }
           setPhase('done');
           toast('Welcome back! Your transcript and edits were restored.');
         } else setPhase('ready');
@@ -117,25 +140,44 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
       cancelRef.current();
       abortRef.current?.abort();
     };
+    // history.reset is stable; listing `history` itself would re-run this on every edit.
   }, [file, toast]);
+
+  // The logo is a brand setting: it follows you across projects.
+  useEffect(() => {
+    void loadLogo().then((l) => l && setLogo(l));
+  }, []);
+  const changeLogo = (l: LogoOptions | null) => {
+    setLogo(l);
+    void saveLogo(l);
+  };
 
   // 2. Autosave the transcript (text only) whenever it changes.
   useEffect(() => {
     if (phase !== 'done' || !words.length) return;
     const id = setTimeout(
-      () => void saveProject({ key: projectKey(file), name: file.name, savedAt: Date.now(), duration, words, opts }),
+      () => void saveProject({ key: projectKey(file), name: file.name, savedAt: Date.now(), duration, words, opts, cutOpts, title }),
       600,
     );
     return () => clearTimeout(id);
-  }, [words, phase, file, duration, opts]);
+  }, [words, phase, file, duration, opts, cutOpts, title]);
 
-  // 3. Playhead clock; loops the selected clip.
+  // 3. Playhead clock; skips cut-out parts and loops the selected clip.
+  const segRef = useRef<Segment[]>([]);
+  const clipRef = useRef(clip);
+  clipRef.current = clip;
   useEffect(() => {
     let raf = 0;
     const tick = () => {
       const v = videoRef.current;
+      const segs = segRef.current;
       if (v) {
-        if (clip && !v.paused && v.currentTime >= clip.end && v.currentTime < clip.end + 0.5) v.currentTime = clip.start;
+        if (!v.paused && segs.length) {
+          const jump = skipTarget(segs, v.currentTime);
+          const end = segs[segs.length - 1][1];
+          if (jump !== null) v.currentTime = jump;
+          else if (clipRef.current && v.currentTime >= end && v.currentTime < end + 0.5) v.currentTime = segs[0][0];
+        }
         // ~20 fps is plenty for the UI; the preview canvas runs its own 60 fps loop.
         setTime((prev) => (Math.abs(prev - v.currentTime) >= 0.05 || v.paused ? v.currentTime : prev));
         setPlaying(!v.paused);
@@ -144,7 +186,7 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [clip]);
+  }, []);
 
   const seek = useCallback((t: number) => {
     if (videoRef.current) videoRef.current.currentTime = t;
@@ -157,12 +199,23 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
   }, []);
 
   // Keyboard shortcuts (ignored while typing).
-  const clipRef = useRef(clip);
-  clipRef.current = clip;
+  const { undo, redo } = history;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
-      if (el.closest('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (el.closest('input, select, textarea')) return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+        return;
+      }
+      if (e.ctrlKey && e.key.toLowerCase() === 'y') {
+        e.preventDefault();
+        redo();
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
       const v = videoRef.current;
       if (!v) return;
       const t = v.currentTime;
@@ -197,11 +250,11 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [togglePlay, seek]);
+  }, [togglePlay, seek, undo, redo]);
 
   const start = () => {
     if (!audio.current || !env) return;
-    setWords([]);
+    history.reset([]);
     setClip(null);
     setError('');
     setPhase('transcribing');
@@ -211,7 +264,7 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
       onDevice: setDevice,
       onLoading: setLoadPct,
       onWords: (w, done, total) => {
-        setWords((prev) => prev.concat(w));
+        history.replace((prev) => prev.concat(w));
         setProg({ done, total });
       },
     });
@@ -231,15 +284,53 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
       });
   };
 
+  const importSubtitles = async (f: File | undefined) => {
+    if (!f) return;
+    const parsed = parseSubtitles(await f.text());
+    if (!parsed.length) {
+      toast("That file doesn't look like .srt or .vtt subtitles.", 'err');
+      return;
+    }
+    cancelRef.current();
+    history.reset(parsed);
+    setClip(null);
+    setError('');
+    setPhase('done');
+    toast(`Imported ${parsed.length} words from ${f.name}`);
+  };
+
   const stop = () => {
     cancelRef.current();
     setPhase(words.length ? 'done' : 'ready');
   };
 
   const style = useMemo(() => customize(STYLES.find((s) => s.id === styleId)!, tweaks), [styleId, tweaks]);
-  const lines = useMemo(() => buildLines(words, Math.max(8, Math.round(style.maxChars / tweaks.scale))), [words, style.maxChars, tweaks.scale]);
-  const subtitleLines = useMemo(() => buildLines(words, 42, 5), [words]);
+  // Captions and subtitle files only contain the words that survive the cuts.
+  const heard = useMemo(() => keptWords(words, cutOpts), [words, cutOpts]);
+  const lines = useMemo(() => buildLines(heard, Math.max(8, Math.round(style.maxChars / tweaks.scale))), [heard, style.maxChars, tweaks.scale]);
+  const subtitleLines = useMemo(() => buildLines(heard, 42, 5), [heard]);
   const captions = captionsOn ? { style, y: captionY, emoji: emoji && isPro } : null;
+
+  const range = clip ?? { start: 0, end: duration };
+  const segments = useMemo(
+    () => (range.end > range.start ? keptSegments(words, range, cutOpts) : []),
+    [words, range.start, range.end, cutOpts],
+  );
+  segRef.current = segments;
+  const outDuration = outputDuration(segments);
+  const inRange = (w: Word) => w.end > range.start && w.start < range.end;
+  const fillerCount = words.filter((w) => inRange(w) && isFiller(w.text)).length;
+  const handCuts = words.filter((w) => w.cut).length;
+
+  const audioOnly = !!dims && dims.w === 0;
+  const scene: Scene = {
+    lines,
+    captions,
+    title: titleOn ? title : null,
+    progress: progressOn ? (tweaks.color ?? '#ff5c7a') : null,
+    logo: isPro ? logo : null,
+    audiogram: audioOnly && audio.current ? { audio: audio.current, palette, cover } : null,
+  };
 
   const activeIdx = useMemo(() => {
     let lo = 0;
@@ -262,9 +353,18 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
     return { heat: heatmap(sentences, dur), suggestions: suggestClips(sentences, 15, 60, 6) };
   }, [env, words, phase, duration]);
 
-  const editWord = useCallback((i: number, text: string) => {
-    setWords((ws) => ws.map((w, j) => (j === i ? { ...w, text } : w)));
-  }, []);
+  const { edit } = history;
+  const editWord = useCallback((i: number, text: string) => edit((ws) => ws.map((w, j) => (j === i ? { ...w, text } : w))), [edit]);
+
+  // Toggle a range: if its first word is kept, cut them all; otherwise bring them all back.
+  const cutWords = useCallback(
+    (from: number, to: number) =>
+      edit((ws) => {
+        const cut = !ws[from].cut;
+        return ws.map((w, j) => (j < from || j > to ? w : cut ? { ...w, cut: true } : { text: w.text, start: w.start, end: w.end }));
+      }),
+    [edit],
+  );
 
   const pickClip = useCallback(
     (c: Clip) => {
@@ -275,6 +375,27 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
   );
 
   const base = file.name.replace(/\.[^.]+$/, '');
+
+  // Headline idea: the Hook Radar title for this clip, else the clip's opening sentence.
+  const suggestedTitle = useMemo(() => {
+    const hit = radar.suggestions.find((s) => (clip ? Math.abs(s.start - clip.start) < 0.5 : true));
+    if (hit) return hit.title;
+    const from = clip?.start ?? 0;
+    const to = clip?.end ?? Infinity;
+    const first = heard.filter((w) => w.start >= from - 0.2 && w.start < to && !isFiller(w.text)).slice(0, 14);
+    const end = first.findIndex((w) => /[.!?؟]$/.test(w.text));
+    const text = first.slice(0, end >= 0 ? end + 1 : first.length).map((w) => w.text).join(' ');
+    return text || null;
+  }, [clip, radar.suggestions, heard]);
+
+  const share = async () => {
+    if (!shareable) return;
+    try {
+      await navigator.share({ files: [shareable], title: shareable.name });
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') toast("Your browser couldn't share the file. It's in your downloads.", 'warn');
+    }
+  };
 
   const runExports = async (clips: Clip[]) => {
     const ctrl = new AbortController();
@@ -288,16 +409,18 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
         setExporting({ pct: 0, label });
         const out = await exportClip({
           file,
-          clip: c,
+          segments: keptSegments(words, c, cutOpts),
           aspect,
           cropX,
           hd: hd && isPro,
-          lines,
-          captions,
+          scene,
           signal: ctrl.signal,
           onProgress: (pct) => setExporting({ pct, label }),
         });
-        download(`${base}_${formatTime(c.start).replace(':', 'm')}s_${aspect.replace(':', 'x')}.${out.ext}`, out.blob, out.blob.type);
+        const name = `${base}_${formatTime(c.start).replace(':', 'm')}s_${aspect.replace(':', 'x')}.${out.ext}`;
+        download(name, out.blob, out.blob.type);
+        const f = new File([out.blob], name, { type: out.blob.type });
+        setShareable(typeof navigator.canShare === 'function' && navigator.canShare({ files: [f] }) ? f : null);
         if (out.warning) toast(out.warning, 'warn');
         done++;
       }
@@ -312,14 +435,9 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
     }
   };
 
-  const hasVideo = !!dims && dims.w > 0;
   const transcribing = phase === 'transcribing';
   const pct = prog.total ? Math.round((prog.done / prog.total) * 100) : 0;
-  const exportBlocked = !canEncode
-    ? 'Exporting needs a browser with WebCodecs: Chrome, Edge or Safari 26+.'
-    : dims && !hasVideo
-      ? 'Audio-only file: download the subtitle files below.'
-      : null;
+  const exportBlocked = !canEncode ? 'Exporting needs a browser with WebCodecs: Chrome, Edge or Safari 26+.' : null;
 
   const steps: { label: string; state: 'done' | 'active' | 'todo' }[] = [
     { label: 'Transcribe', state: words.length && !transcribing ? 'done' : 'active' },
@@ -387,6 +505,21 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
                 {device && phase === 'done' && (
                   <span className="rounded-full bg-panel-2 px-2 py-1 text-[10px] text-muted">{device === 'webgpu' ? '⚡ ran on GPU' : '🐢 ran on CPU'}</span>
                 )}
+                {!transcribing && (
+                  <button className="btn-ghost !px-2.5 text-xs" onClick={() => subsInput.current?.click()} title="Already have subtitles? Import them instead of transcribing.">
+                    📄 Import .srt
+                  </button>
+                )}
+                <input
+                  ref={subsInput}
+                  type="file"
+                  accept=".srt,.vtt,text/vtt"
+                  hidden
+                  onChange={(e) => {
+                    void importSubtitles(e.target.files?.[0]);
+                    e.target.value = '';
+                  }}
+                />
                 {transcribing ? (
                   <button className="btn-ghost" onClick={stop}>
                     ■ Stop
@@ -422,6 +555,7 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
             playing={playing}
             aspect={aspect}
             cropX={cropX}
+            env={env}
             onCropX={setCropX}
             onMeta={(w, h, d) => {
               setDims({ w, h });
@@ -448,8 +582,34 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
             </div>
           )}
 
+          {phase === 'done' && words.length > 0 && (
+            <CleanupPanel
+              opts={cutOpts}
+              before={range.end - range.start}
+              after={outDuration}
+              fillers={fillerCount}
+              handCuts={handCuts}
+              onChange={setCutOpts}
+              onRestoreAll={() => edit((ws) => ws.map((w) => (w.cut ? { text: w.text, start: w.start, end: w.end } : w)))}
+            />
+          )}
+
           {words.length > 0 ? (
-            <Transcript words={words} activeIdx={activeIdx} playing={playing} clip={clip} onSeek={seek} onSelect={pickClip} onEdit={editWord} />
+            <Transcript
+              words={words}
+              activeIdx={activeIdx}
+              playing={playing}
+              clip={clip}
+              cutOpts={cutOpts}
+              canUndo={history.canUndo}
+              canRedo={history.canRedo}
+              onSeek={seek}
+              onSelect={pickClip}
+              onEdit={editWord}
+              onCut={cutWords}
+              onUndo={undo}
+              onRedo={redo}
+            />
           ) : transcribing ? (
             <div className="card space-y-3 p-5" aria-label="Loading transcript">
               {[92, 78, 85, 60].map((w, i) => (
@@ -470,7 +630,7 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
         {/* Right rail: preview, style, export */}
         <aside className="flex flex-col gap-4 lg:sticky lg:top-[72px] lg:max-h-[calc(100vh-88px)] lg:self-start lg:overflow-y-auto lg:pr-1">
           <div className="card p-4">
-            <PhonePreview videoRef={videoRef} dims={dims} aspect={aspect} cropX={cropX} lines={lines} captions={captions} />
+            <PhonePreview videoRef={videoRef} dims={dims} aspect={aspect} cropX={cropX} scene={scene} segments={segments} />
             <div className="mt-4 grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="Aspect ratio">
               {(['9:16', '1:1', '4:5', '16:9'] as Aspect[]).map((a) => (
                 <button
@@ -505,13 +665,37 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
             onUpgrade={onUpgrade}
           />
 
+          <OverlayPanel
+            isPro={isPro}
+            title={title}
+            titleOn={titleOn}
+            suggestedTitle={suggestedTitle}
+            progressOn={progressOn}
+            logo={logo}
+            audiogram={audioOnly ? { palette, cover } : null}
+            onTitle={setTitle}
+            onTitleOn={(v) => {
+              setTitleOn(v);
+              if (v && !title.text && suggestedTitle) setTitle({ ...title, text: suggestedTitle });
+            }}
+            onProgressOn={setProgressOn}
+            onLogo={changeLogo}
+            onPalette={setPalette}
+            onCover={setCover}
+            onUpgrade={onUpgrade}
+            onError={(m) => toast(m, 'err')}
+          />
+
           <ExportPanel
             isPro={isPro}
             clip={clip}
             duration={duration}
+            outDuration={outDuration}
+            audioOnly={audioOnly}
+            shareable={shareable}
             time={time}
             hd={hd}
-            canExport={!exportBlocked && !!duration && hasVideo}
+            canExport={!exportBlocked && !!duration && !!dims && outDuration > 0}
             exportBlocked={exportBlocked}
             exporting={exporting}
             hasWords={words.length > 0}
@@ -531,6 +715,7 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
               else if (k === 'vtt') download(`${base}.vtt`, toVTT(subtitleLines), 'text/vtt');
               else download(`${base}.txt`, toTXT(words));
             }}
+            onShare={() => void share()}
             onUpgrade={onUpgrade}
           />
         </aside>

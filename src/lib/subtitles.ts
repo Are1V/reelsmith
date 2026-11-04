@@ -67,3 +67,44 @@ export function download(name: string, data: BlobPart, type = 'text/plain') {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
+
+const TIME = /(?:(\d+):)?(\d{1,2}):(\d{2})[,.](\d{1,3})/;
+
+function parseStamp(s: string): number {
+  const m = TIME.exec(s);
+  if (!m) return NaN;
+  return (+(m[1] ?? 0)) * 3600 + +m[2] * 60 + +m[3] + +m[4].padEnd(3, '0') / 1000;
+}
+
+/**
+ * Read an .srt or .vtt file into words. Cues only have line timings, so each word gets a
+ * share of its cue proportional to its length: good enough for captions and cutting.
+ */
+export function parseSubtitles(text: string): Word[] {
+  const words: Word[] = [];
+  const blocks = text.replace(/^﻿/, '').replace(/\r/g, '').split(/\n\s*\n/);
+  for (const block of blocks) {
+    const rows = block.split('\n');
+    const at = rows.findIndex((r) => r.includes('-->'));
+    if (at < 0) continue;
+    const [a, b] = rows[at].split('-->');
+    const start = parseStamp(a);
+    const end = parseStamp(b);
+    if (!(end > start)) continue;
+    const tokens = rows
+      .slice(at + 1)
+      .join(' ')
+      .replace(/<[^>]*>|\{[^}]*\}/g, '')
+      .split(/\s+/)
+      .filter(Boolean);
+    if (!tokens.length) continue;
+    const total = tokens.reduce((n, t) => n + t.length + 1, 0);
+    let t = start;
+    for (const tok of tokens) {
+      const d = ((end - start) * (tok.length + 1)) / total;
+      words.push({ text: tok, start: t, end: t + d });
+      t += d;
+    }
+  }
+  return words.sort((x, y) => x.start - y.start);
+}

@@ -5,6 +5,11 @@ type Props = {
   isPro: boolean;
   clip: Clip | null;
   duration: number;
+  /** Length after jump cuts. */
+  outDuration: number;
+  audioOnly: boolean;
+  /** The last exported file, offered to the system share sheet on phones. */
+  shareable: File | null;
   time: number;
   hd: boolean;
   canExport: boolean;
@@ -19,6 +24,7 @@ type Props = {
   onBatch(): void;
   onCancel(): void;
   onSubtitles(kind: 'srt' | 'vtt' | 'txt'): void;
+  onShare(): void;
   onUpgrade(): void;
 };
 
@@ -44,6 +50,8 @@ function Nudge({ label, onMinus, onPlus, onHere, value }: { label: string; value
 
 export default function ExportPanel(p: Props) {
   const c = p.clip;
+  const len = c ? c.end - c.start : p.duration;
+  const cut = len - p.outDuration > 0.05;
   const clamp = (x: number) => Math.min(p.duration, Math.max(0, x));
   const set = (start: number, end: number) => {
     start = clamp(start);
@@ -65,8 +73,9 @@ export default function ExportPanel(p: Props) {
           <>
             <div className="mb-2 flex items-center justify-between">
               <span className="text-sm font-semibold">
-                Clip · <span className="font-mono">{(c.end - c.start).toFixed(1)}s</span>
-                {c.end - c.start > 90 && <span className="ml-2 text-[10px] text-warm">long for Shorts (≤60s)</span>}
+                Clip · <span className="font-mono">{len.toFixed(1)}s</span>
+                {cut && <span className="font-mono text-green-300"> → {p.outDuration.toFixed(1)}s ✂</span>}
+                {p.outDuration > 90 && <span className="ml-2 text-[10px] text-warm">long for Shorts (≤60s)</span>}
               </span>
               <div className="flex gap-2">
                 <button className="text-xs text-white underline-offset-2 hover:underline" onClick={p.onPreview}>
@@ -84,7 +93,8 @@ export default function ExportPanel(p: Props) {
           </>
         ) : (
           <p className="text-sm text-muted">
-            Exporting the <b className="text-white">whole video</b>. To make a clip, drag across transcript words, pick a Hook Radar moment, or press <kbd className="rounded bg-line px-1">I</kbd> and <kbd className="rounded bg-line px-1">O</kbd> while playing.
+            Exporting the <b className="text-white">whole {p.audioOnly ? 'file as an audiogram' : 'video'}</b>
+            {cut && <span className="text-green-300"> ({p.outDuration.toFixed(1)}s after cuts)</span>}. To make a clip, drag across transcript words, pick a Hook Radar moment, or press <kbd className="rounded bg-line px-1">I</kbd> and <kbd className="rounded bg-line px-1">O</kbd> while playing.
           </p>
         )}
       </div>
@@ -111,8 +121,14 @@ export default function ExportPanel(p: Props) {
       ) : (
         <div className="mt-3 space-y-2">
           <button className="btn-primary h-11 w-full text-base" disabled={!p.canExport} onClick={p.onExport}>
-            ⬇ Export {c ? 'clip' : 'video'}
+            ⬇ Export {p.audioOnly ? 'audiogram' : c ? 'clip' : 'video'}
+            <span className="ml-1 font-mono text-sm opacity-70">· {p.outDuration.toFixed(1)}s</span>
           </button>
+          {p.shareable && (
+            <button className="btn-ghost w-full" onClick={p.onShare}>
+              📤 Share to TikTok, Instagram…
+            </button>
+          )}
           {p.suggestionCount > 1 && (
             <button className="btn-ghost w-full" disabled={!p.canExport} onClick={() => (p.isPro ? p.onBatch() : p.onUpgrade())}>
               ⚡ Export all {p.suggestionCount} Hook Radar clips {!p.isPro && <Pro />}

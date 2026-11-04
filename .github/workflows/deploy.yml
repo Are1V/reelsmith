@@ -15,7 +15,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
   build:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -28,6 +32,8 @@ jobs:
         env:
           VITE_PRO_CHECKOUT_URL: ${{ vars.VITE_PRO_CHECKOUT_URL }}
           VITE_LS_STORE_ID: ${{ vars.VITE_LS_STORE_ID }}
+          VITE_REPO_URL: ${{ vars.VITE_REPO_URL || format('https://github.com/{0}', github.repository) }}
+          VITE_CONTACT_EMAIL: ${{ vars.VITE_CONTACT_EMAIL }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

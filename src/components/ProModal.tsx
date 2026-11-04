@@ -49,17 +49,26 @@ export default function ProModal({ isPro, onChange, onClose }: { isPro: boolean;
         ) : (
           <>
             <ul className="mt-4 space-y-1.5 text-sm">
-              <li>✦ All 8 animated caption styles</li>
+              <li>✦ All 8 animated caption styles + custom colours</li>
               <li>✦ 1080p export</li>
-              <li>✦ Every Hook Radar clip suggestion</li>
+              <li>✦ Every Hook Radar clip suggestion, batch-exported in one click</li>
+              <li>✦ Your logo on every clip</li>
               <li>✦ Auto-emoji captions 🔥</li>
             </ul>
             <p className="mt-3 text-xs text-muted">Free stays free: unlimited, no watermark. Pro is how the project pays its bills.</p>
 
             {CHECKOUT_URL ? (
-              <a className="btn-primary mt-5 w-full" href={CHECKOUT_URL} target="_blank" rel="noreferrer">
-                Buy Pro: $5 / month
-              </a>
+              <>
+                <a className="btn-primary mt-5 w-full" href={CHECKOUT_URL} target="_blank" rel="noreferrer">
+                  Buy Pro: $5 / month
+                </a>
+                <p className="mt-2 text-center text-[11px] text-muted">
+                  Secure checkout by Lemon Squeezy · 14-day refunds ·{' '}
+                  <a className="underline" href="#terms" onClick={onClose}>
+                    Terms
+                  </a>
+                </p>
+              </>
             ) : (
               <p className="mt-5 rounded-lg border border-line bg-panel-2 p-3 text-xs text-muted">
                 Checkout isn't configured yet. Set <code>VITE_PRO_CHECKOUT_URL</code> (see README).

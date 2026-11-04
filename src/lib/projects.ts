@@ -2,6 +2,8 @@
  * Autosaves transcripts in IndexedDB, keyed by the file's name, size and modified time.
  * Re-opening the same video restores its transcript instantly. Only text is stored, never the video.
  */
+import type { CutOptions } from './cuts';
+import type { TitleOptions } from './scene';
 import type { TranscribeOptions, Word } from './types';
 
 export type SavedProject = {
@@ -11,6 +13,8 @@ export type SavedProject = {
   duration: number;
   words: Word[];
   opts: TranscribeOptions;
+  cutOpts?: CutOptions;
+  title?: TitleOptions;
 };
 
 const DB = 'reelsmith';

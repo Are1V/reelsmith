@@ -41,7 +41,7 @@ async function call(path: 'activate' | 'validate' | 'deactivate', body: Record<s
 const fromOurStore = (meta: { store_id?: number } | undefined) => !STORE_ID || String(meta?.store_id) === STORE_ID;
 
 export async function activate(key: string): Promise<void> {
-  const r = await call('activate', { license_key: key.trim(), instance_name: `reelsmith-${navigator.userAgent.slice(0, 40)}` });
+  const r = await call('activate', { license_key: key.trim(), instance_name: 'Reelsmith web app' });
   if (!r.activated) throw new Error(r.error || 'This license key is not valid.');
   if (!fromOurStore(r.meta)) throw new Error('This license key belongs to a different product.');
   write({ key: key.trim(), instanceId: r.instance.id, checkedAt: Date.now() });

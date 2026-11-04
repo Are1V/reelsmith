@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { isRemoved, type CutOptions } from '../lib/cuts';
 import { formatTime } from '../lib/subtitles';
 import type { Clip, Word } from '../lib/types';
 
@@ -7,10 +8,19 @@ type Props = {
   activeIdx: number;
   playing: boolean;
   clip: Clip | null;
+  cutOpts: CutOptions;
+  canUndo: boolean;
+  canRedo: boolean;
   onSeek(t: number): void;
   onSelect(clip: Clip): void;
   onEdit(i: number, text: string): void;
+  /** Toggle the hand-cut flag on words from..to (inclusive). */
+  onCut(from: number, to: number): void;
+  onUndo(): void;
+  onRedo(): void;
 };
+
+type Mode = 'select' | 'cut';
 
 type Para = { from: number; to: number };
 
@@ -37,6 +47,8 @@ const Paragraph = memo(function Paragraph(p: {
   active: number;
   selFrom: number;
   selTo: number;
+  mode: Mode;
+  cutOpts: CutOptions;
   query: string;
   editing: number;
   onDown(i: number): void;
@@ -65,16 +77,26 @@ const Paragraph = memo(function Paragraph(p: {
     }
     const inSel = i >= p.selFrom && i <= p.selTo;
     const hit = p.query && w.text.toLowerCase().includes(p.query);
+    const gone = isRemoved(w, p.cutOpts);
     items.push(
       <span
         key={i}
         data-i={i}
         onPointerDown={() => p.onDown(i)}
         onPointerEnter={() => p.onEnter(i)}
-        onDoubleClick={() => p.onDouble(i)}
+        onDoubleClick={() => p.mode === 'select' && p.onDouble(i)}
+        title={gone ? (w.cut ? 'Cut (click in ✂ mode to restore)' : 'Filler word: removed') : undefined}
         className={`cursor-pointer rounded px-[2px] py-[1px] transition-colors ${
-          i === p.active ? 'bg-warm text-black' : inSel ? 'bg-hot/25 text-white' : hit ? 'bg-yellow-400/30' : 'hover:bg-panel-2'
-        }`}
+          i === p.active
+            ? 'bg-warm text-black'
+            : inSel
+              ? p.mode === 'cut'
+                ? 'bg-red-500/30 text-white'
+                : 'bg-hot/25 text-white'
+              : hit
+                ? 'bg-yellow-400/30'
+                : 'hover:bg-panel-2'
+        } ${gone ? 'text-muted/60 line-through decoration-hot/80 decoration-2' : ''}`}
       >
         {w.text}
       </span>,
@@ -89,13 +111,14 @@ const Paragraph = memo(function Paragraph(p: {
   );
 });
 
-export default function Transcript({ words, activeIdx, playing, clip, onSeek, onSelect, onEdit }: Props) {
+export default function Transcript({ words, activeIdx, playing, clip, cutOpts, canUndo, canRedo, onSeek, onSelect, onEdit, onCut, onUndo, onRedo }: Props) {
   const paras = useMemo(() => paragraphs(words), [words]);
   const box = useRef<HTMLDivElement>(null);
   const dragFrom = useRef<number | null>(null);
   const [dragTo, setDragTo] = useState<number | null>(null);
   const [editing, setEditing] = useState(-1);
   const [query, setQuery] = useState('');
+  const [mode, setMode] = useState<Mode>('select');
   const q = query.trim().toLowerCase();
 
   // Selection shown: live drag, otherwise the current clip.
@@ -104,7 +127,7 @@ export default function Transcript({ words, activeIdx, playing, clip, onSeek, on
   if (dragFrom.current !== null && dragTo !== null) {
     selFrom = Math.min(dragFrom.current, dragTo);
     selTo = Math.max(dragFrom.current, dragTo);
-  } else if (clip) {
+  } else if (clip && mode === 'select') {
     selFrom = words.findIndex((w) => w.end > clip.start + 0.1);
     for (let i = words.length - 1; i >= 0; i--)
       if (words[i].start < clip.end - 0.1) {
@@ -120,7 +143,8 @@ export default function Transcript({ words, activeIdx, playing, clip, onSeek, on
       const to = dragTo ?? from;
       dragFrom.current = null;
       setDragTo(null);
-      if (to === from) onSeek(words[from].start);
+      if (mode === 'cut') onCut(Math.min(from, to), Math.max(from, to));
+      else if (to === from) onSeek(words[from].start);
       else {
         const a = Math.min(from, to);
         const b = Math.max(from, to);
@@ -129,7 +153,7 @@ export default function Transcript({ words, activeIdx, playing, clip, onSeek, on
     };
     window.addEventListener('pointerup', up);
     return () => window.removeEventListener('pointerup', up);
-  }, [dragTo, words, onSeek, onSelect]);
+  }, [dragTo, words, mode, onSeek, onSelect, onCut]);
 
   // Follow the playhead while playing.
   useEffect(() => {
@@ -161,9 +185,34 @@ export default function Transcript({ words, activeIdx, playing, clip, onSeek, on
 
   return (
     <div className="card flex min-h-0 flex-col">
-      <div className="flex items-center gap-2 border-b border-line p-3">
+      <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
         <span className="label">Transcript</span>
-        <span className="hidden text-xs text-muted md:inline">Click a word to seek · drag across words to make a clip · double-click to fix</span>
+        <div className="flex rounded-lg border border-line bg-panel-2 p-0.5 text-xs" role="radiogroup" aria-label="Transcript mode">
+          {(
+            [
+              ['select', '▭ Select clip'],
+              ['cut', '✂ Cut words'],
+            ] as const
+          ).map(([m, label]) => (
+            <button
+              key={m}
+              role="radio"
+              aria-checked={mode === m}
+              onClick={() => setMode(m)}
+              className={`rounded-md px-2 py-1 font-medium transition ${mode === m ? (m === 'cut' ? 'bg-red-500/80 text-white' : 'bg-line text-white') : 'text-muted hover:text-white'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="flex gap-0.5">
+          <button className="btn-ghost h-7 !px-2 text-xs" disabled={!canUndo} onClick={onUndo} title="Undo (Ctrl+Z)" aria-label="Undo">
+            ↶
+          </button>
+          <button className="btn-ghost h-7 !px-2 text-xs" disabled={!canRedo} onClick={onRedo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo">
+            ↷
+          </button>
+        </div>
         <div className="ml-auto flex items-center gap-1">
           <input
             className="select w-32"
@@ -175,6 +224,11 @@ export default function Transcript({ words, activeIdx, playing, clip, onSeek, on
           {q && <span className="text-xs text-muted">{matches}</span>}
         </div>
       </div>
+      <p className="border-b border-line px-4 py-1.5 text-[11px] text-muted">
+        {mode === 'cut'
+          ? 'Click or drag across words to cut them from the clip. Click again to bring them back.'
+          : 'Click a word to seek · drag across words to make a clip · double-click to fix a word'}
+      </p>
       <div ref={box} className="max-h-[50vh] min-h-[200px] flex-1 select-none overflow-y-auto p-4 text-[15px] lg:max-h-[60vh]">
         {paras.map((para) => {
           const has = (i: number) => i >= para.from && i < para.to;
@@ -187,6 +241,8 @@ export default function Transcript({ words, activeIdx, playing, clip, onSeek, on
               active={has(activeIdx) ? activeIdx : -1}
               selFrom={overlaps ? selFrom : -1}
               selTo={overlaps ? selTo : -1}
+              mode={mode}
+              cutOpts={cutOpts}
               query={q}
               editing={has(editing) ? editing : -1}
               onDown={onDown}

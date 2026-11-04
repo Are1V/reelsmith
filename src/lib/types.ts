@@ -1,4 +1,10 @@
-export type Word = { text: string; start: number; end: number };
+export type Word = {
+  text: string;
+  start: number;
+  end: number;
+  /** Deleted by hand in the transcript: skipped in the preview, the captions and the export. */
+  cut?: boolean;
+};
 
 /** A caption line: a few words shown on screen together. */
 export type Line = { words: Word[]; start: number; end: number; text: string };

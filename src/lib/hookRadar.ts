@@ -10,6 +10,7 @@
  * extra — a short lives or dies in its first three seconds.
  */
 import { meanEnergy } from './audio';
+import { isFiller } from './cuts';
 import type { Word } from './types';
 
 export type Sentence = { start: number; end: number; text: string; words: Word[]; score: number; reasons: string[] };
@@ -113,12 +114,13 @@ export function suggestClips(sentences: Sentence[], minLen = 15, maxLen = 60, co
       const score = sum / weight + cleanEnd;
       const reasons = [...new Set(sentences.slice(i, j + 1).flatMap((s) => s.reasons))];
       if (sentences[i].reasons.length) reasons.unshift(`Strong opening: ${sentences[i].reasons[0].toLowerCase()}`);
+      const title = sentences[i].words.filter((w) => !isFiller(w.text)).map((w) => w.text).join(' ');
       candidates.push({
         start: Math.max(0, sentences[i].start - 0.15),
         end: sentences[j].end + 0.3,
         score,
         reasons: [...new Set(reasons)].slice(0, 4),
-        title: sentences[i].text.length > 70 ? sentences[i].text.slice(0, 67) + '…' : sentences[i].text,
+        title: title.length > 70 ? title.slice(0, 67) + '…' : title,
       });
     }
   }

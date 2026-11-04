@@ -11,10 +11,13 @@ const STEPS = [
 
 const FEATURES = [
   ['🎯', 'Hook Radar', 'Scores every sentence for energy, pace and hook language, then suggests your most clip-worthy moments. Explainable, so you can see why each one was picked.'],
-  ['✂️', 'Edit by text', 'Drag across words in the transcript to cut a clip, then fine-tune with I / O keys. No timeline scrubbing.'],
+  ['🖱️', 'Edit by text', 'Drag across words to make a clip, strike out words to cut them, undo anything. Already have subtitles? Import your .srt.'],
+  ['✂️', 'Jump cuts in one click', 'Remove long pauses and “um”s automatically. The audio, the captions and the preview all follow the cuts.'],
   ['📱', 'Vertical in one click', 'Reframe to 9:16, 1:1 or 4:5 for TikTok, Shorts and Reels, and drag to choose the framing.'],
   ['🔤', 'Animated captions', '8 styles with custom size, colour and caps. Burned in exactly as previewed.'],
   ['🌍', '90+ languages, RTL done right', 'Arabic, Persian, Urdu, Pashto and Hebrew captions render right-to-left with proper letter shaping.'],
+  ['🎙️', 'Podcast audiograms', 'Audio only? Export an animated waveform video with your cover art and captions, ready for Reels and Shorts.'],
+  ['▤', 'Headlines & progress bar', 'The bold title and progress bar that keep viewers watching to the end. Pro adds your logo to every clip.'],
   ['🔒', 'Private and offline', 'Nothing is uploaded. After the first visit, it even works without internet.'],
 ];
 
@@ -33,6 +36,7 @@ const FAQ = [
   ['Which browsers work?', 'Chrome, Edge and other Chromium browsers work best, and Safari 26+ works too. Firefox works in slower CPU mode.'],
   ['How long can my video be?', 'Anything your browser can hold in memory, usually up to about 2 GB. The first run downloads the AI model (40–250 MB) once; after that it is cached.'],
   ['Is my transcript saved?', 'Yes, in your own browser. Open the same video again and your transcript and edits come right back. The video itself is never stored or uploaded.'],
+  ['I already have subtitles. Do I need to transcribe?', 'No. Press “Import .srt” in the editor to load an .srt or .vtt file, then style, cut and export as usual.'],
   ['Can I paste a YouTube link?', 'No, by design. Downloading YouTube videos breaks their Terms of Service. Upload your own video file instead.'],
 ];
 
@@ -196,7 +200,7 @@ export default function Landing({ onFile, onUpgrade }: { onFile(f: File): void; 
           <p className="label">Free forever</p>
           <p className="mt-2 font-display text-5xl">$0</p>
           <ul className="mt-5 space-y-2 text-sm">
-            {['Unlimited transcription, 90+ languages', 'SRT / VTT / TXT export', 'Unlimited clips, no watermark', '3 caption styles + size & caps', '720p export', 'Hook Radar heatmap + top clip pick', 'Autosaved projects, works offline'].map((x) => (
+            {['Unlimited transcription, 90+ languages', 'SRT / VTT / TXT export', 'Unlimited clips, no watermark', 'Jump cuts: remove pauses & “um”s', 'Audiograms for podcasts', 'Headline + progress bar', '3 caption styles + size & caps', '720p export', 'Hook Radar heatmap + top clip pick', 'Autosaved projects, works offline'].map((x) => (
               <li key={x} className="flex gap-2">
                 <span className="text-green-400">✓</span>
                 {x}
@@ -212,7 +216,7 @@ export default function Landing({ onFile, onUpgrade }: { onFile(f: File): void; 
             $5<span className="text-lg text-muted"> / month</span>
           </p>
           <ul className="mt-5 space-y-2 text-sm">
-            {['Everything in Free', 'All 8 animated caption styles', 'Custom highlight colours', '1080p export', 'All Hook Radar suggestions', 'Batch-export every suggested clip', 'Auto-emoji captions 🔥'].map((x) => (
+            {['Everything in Free', 'All 8 animated caption styles', 'Custom highlight colours', '1080p export', 'All Hook Radar suggestions', 'Batch-export every suggested clip', 'Your logo on every clip', 'Auto-emoji captions 🔥'].map((x) => (
               <li key={x} className="flex gap-2">
                 <span className="text-warm">✦</span>
                 {x}
@@ -240,6 +244,17 @@ export default function Landing({ onFile, onUpgrade }: { onFile(f: File): void; 
 
       <footer className="mx-auto mt-24 flex max-w-6xl flex-wrap items-center justify-between gap-3 border-t border-line px-4 pt-6 text-xs text-muted">
         <span>Reelsmith · MIT licensed · made for creators everywhere</span>
+        <nav className="flex gap-4">
+          <a className="hover:text-white" href="#privacy">
+            Privacy
+          </a>
+          <a className="hover:text-white" href="#terms">
+            Terms
+          </a>
+          <a className="hover:text-white" href="#refunds">
+            Refunds
+          </a>
+        </nav>
         <span>Powered by Whisper, Transformers.js and Mediabunny</span>
       </footer>
     </main>

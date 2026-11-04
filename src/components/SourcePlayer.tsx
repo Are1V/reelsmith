@@ -1,4 +1,5 @@
-import { useRef, type RefObject } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
+import { ENERGY_HOP } from '../lib/audio';
 import { cropRect } from '../lib/geometry';
 import { formatTime } from '../lib/subtitles';
 import type { Aspect } from '../lib/types';
@@ -12,16 +13,59 @@ type Props = {
   playing: boolean;
   aspect: Aspect;
   cropX: number;
+  /** Loudness envelope, drawn as a waveform for audio-only files. */
+  env: Float32Array | null;
   onCropX(v: number): void;
   onMeta(w: number, h: number, duration: number): void;
   onTogglePlay(): void;
   onSeek(t: number): void;
 };
 
+/** Whole-file waveform with a playhead; click or drag to seek. */
+function Waveform({ env, time, duration, onSeek }: { env: Float32Array; time: number; duration: number; onSeek(t: number): void }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const c = canvas.current!;
+    const dpr = window.devicePixelRatio || 1;
+    c.width = c.clientWidth * dpr;
+    c.height = c.clientHeight * dpr;
+    const ctx = c.getContext('2d')!;
+    const bars = Math.floor(c.clientWidth / 4);
+    const per = env.length / bars;
+    const played = duration ? time / duration : 0;
+    const bw = (c.width / bars) * 0.6;
+    ctx.clearRect(0, 0, c.width, c.height);
+    for (let i = 0; i < bars; i++) {
+      let peak = 0;
+      for (let j = Math.floor(i * per); j < Math.floor((i + 1) * per); j++) peak = Math.max(peak, env[j] ?? 0);
+      const h = Math.max(2 * dpr, peak * c.height * 0.85);
+      ctx.fillStyle = i / bars < played ? '#ff5c7a' : '#3a3a48';
+      ctx.fillRect((i * c.width) / bars, (c.height - h) / 2, bw, h);
+    }
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(played * c.width - dpr, 0, 2 * dpr, c.height);
+  }, [env, time, duration]);
+
+  const seek = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (e.type === 'pointermove' && !e.buttons) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    onSeek(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (duration || env.length * ENERGY_HOP));
+  };
+
+  return (
+    <div className="w-full px-4 py-6">
+      <p className="mb-3 text-center text-xs text-muted">🎧 Audio file: it exports as an animated audiogram (preview on the right)</p>
+      <canvas ref={canvas} className="h-28 w-full cursor-pointer touch-none" onPointerDown={seek} onPointerMove={seek} aria-label="Waveform: click to seek" />
+    </div>
+  );
+}
+
 /** The source video with a draggable crop window showing what ends up in the clip. */
 export default function SourcePlayer(p: Props) {
   const frame = useRef<HTMLDivElement>(null);
   const hasVideo = !!p.dims && p.dims.w > 0;
+  const audioOnly = !!p.dims && !hasVideo;
   const ratio = hasVideo ? p.dims!.w / p.dims!.h : 16 / 9;
   const crop = hasVideo ? cropRect(p.dims!.w, p.dims!.h, p.aspect, p.cropX) : null;
   const canPan = !!crop && crop.width < p.dims!.w;
@@ -45,9 +89,10 @@ export default function SourcePlayer(p: Props) {
   return (
     <div className="card overflow-hidden">
       <div className="flex justify-center bg-black">
+        {audioOnly && p.env && <Waveform env={p.env} time={p.time} duration={p.duration} onSeek={p.onSeek} />}
         <div
           ref={frame}
-          className="relative overflow-hidden"
+          className={audioOnly ? 'hidden' : 'relative overflow-hidden'}
           style={{ width: `min(100%, calc(44vh * ${ratio}))`, aspectRatio: ratio }}
         >
           <video
@@ -61,9 +106,6 @@ export default function SourcePlayer(p: Props) {
               p.onMeta(v.videoWidth, v.videoHeight, v.duration);
             }}
           />
-          {!hasVideo && (
-            <div className="absolute inset-0 flex items-center justify-center text-muted">🎧 Audio file: captions only</div>
-          )}
           {crop && (
             <div
               onPointerDown={drag}
