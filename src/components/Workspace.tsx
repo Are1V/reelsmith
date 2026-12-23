@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { track } from '../lib/analytics';
 import { ENERGY_HOP, decodeAudio, energyEnvelope } from '../lib/audio';
 import { loadLogo, saveLogo } from '../lib/brand';
 import { STYLES, customize, type CaptionTweaks } from '../lib/captions';
 import { NO_CUTS, isFiller, keptSegments, keptWords, outputDuration, skipTarget, type CutOptions, type Segment } from '../lib/cuts';
 import { useHistory } from '../lib/history';
 import { heatmap, scoreSentences, suggestClips } from '../lib/hookRadar';
+import { buildPostKit, kitToText } from '../lib/postKit';
 import { loadProject, projectKey, saveProject } from '../lib/projects';
+import { SAFE_ZONES, captionsCovered, safeCaptionY, type ZonePlatform } from '../lib/safeZones';
 import type { LogoOptions, Scene, TitleOptions } from '../lib/scene';
 import { buildLines, download, formatTime, parseSubtitles, toSRT, toTXT, toVTT } from '../lib/subtitles';
 import { transcribe } from '../lib/transcriber';
@@ -15,6 +18,7 @@ import ExportPanel from './ExportPanel';
 import HookRadar from './HookRadar';
 import OverlayPanel from './OverlayPanel';
 import PhonePreview from './PhonePreview';
+import PostKitPanel from './PostKit';
 import SourcePlayer from './SourcePlayer';
 import StylePanel from './StylePanel';
 import Transcript from './Transcript';
@@ -47,7 +51,7 @@ const SHORTCUTS: [string, string][] = [
 type Phase = 'decoding' | 'ready' | 'transcribing' | 'done' | 'error';
 type Toast = { id: number; text: string; tone: 'ok' | 'warn' | 'err' };
 
-type Props = { file: File; isPro: boolean; onUpgrade(): void; onClose(): void };
+type Props = { file: File; isPro: boolean; onUpgrade(feature: string): void; onClose(): void };
 
 const canEncode = typeof window !== 'undefined' && 'VideoEncoder' in window;
 
@@ -99,6 +103,7 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
   const subsInput = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const [showKeys, setShowKeys] = useState(false);
+  const [guides, setGuides] = useState<ZonePlatform | null>(null);
 
   const [toasts, setToasts] = useState<Toast[]>([]);
   const toast = useCallback((text: string, tone: Toast['tone'] = 'ok') => {
@@ -260,8 +265,13 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
     setPhase('transcribing');
     setLoadPct(0);
     setProg({ done: 0, total: 0 });
+    track('Transcribe started', { model: opts.model, language: opts.language || 'auto', translate: opts.translate });
+    let used = 'unknown';
     const job = transcribe(audio.current, env, opts, {
-      onDevice: setDevice,
+      onDevice: (d) => {
+        used = d;
+        setDevice(d);
+      },
       onLoading: setLoadPct,
       onWords: (w, done, total) => {
         history.replace((prev) => prev.concat(w));
@@ -272,9 +282,11 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
     job.promise
       .then(() => {
         setPhase('done');
+        track('Transcribe finished', { model: opts.model, device: used });
         toast('Transcript ready. Check Hook Radar for the best moments 🎯');
       })
       .catch((e: Error) => {
+        track('Transcribe failed', { model: opts.model, device: used });
         setError(
           /network|fetch/i.test(e.message)
             ? "Couldn't download the AI model. Check your connection and press Transcribe again (finished downloads are cached)."
@@ -296,6 +308,7 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
     setClip(null);
     setError('');
     setPhase('done');
+    track('Subtitles imported');
     toast(`Imported ${parsed.length} words from ${f.name}`);
   };
 
@@ -388,10 +401,18 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
     return text || null;
   }, [clip, radar.suggestions, heard]);
 
+  // Post kit for the selected clip (or the whole video), from the words that survive the cuts.
+  const kit = useMemo(() => {
+    if (phase !== 'done' || !heard.length) return null;
+    const inClip = heard.filter((w) => w.end > range.start && w.start < range.end);
+    return buildPostKit(inClip, heard, titleOn ? title.text : '');
+  }, [phase, heard, range.start, range.end, titleOn, title.text]);
+
   const share = async () => {
     if (!shareable) return;
     try {
       await navigator.share({ files: [shareable], title: shareable.name });
+      track('Clip shared');
     } catch (e) {
       if ((e as Error).name !== 'AbortError') toast("Your browser couldn't share the file. It's in your downloads.", 'warn');
     }
@@ -424,12 +445,21 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
         if (out.warning) toast(out.warning, 'warn');
         done++;
       }
-      setExported((n) => n + done);
+      track('Export', { clips: done, aspect, hd: hd && isPro, style: captionsOn ? styleId : 'none', batch: clips.length > 1 });
+      // A batch also gets one text file with a ready-to-post caption for every clip.
+      if (clips.length > 1) {
+        const kits = clips.map((c, i) =>
+          kitToText(buildPostKit(heard.filter((w) => w.end > c.start && w.start < c.end), heard), `Clip ${i + 1} · ${formatTime(c.start)}–${formatTime(c.end)}`),
+        );
+        download(`${base}_post-kits.txt`, kits.join('\n'));
+      }
       toast(done > 1 ? `✓ ${done} clips exported. Check your downloads.` : '✓ Exported! Check your downloads.');
     } catch (e) {
       if (isCanceled(e)) toast(done ? `Stopped after ${done} clip(s).` : 'Export cancelled.', 'warn');
       else toast('Export failed: ' + (e instanceof Error ? e.message : String(e)), 'err');
     } finally {
+      // Counted even when a batch stops part-way: those clips are in the downloads.
+      if (done) setExported((n) => n + done);
       setExporting(null);
       abortRef.current = null;
     }
@@ -630,7 +660,7 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
         {/* Right rail: preview, style, export */}
         <aside className="flex flex-col gap-4 lg:sticky lg:top-[72px] lg:max-h-[calc(100vh-88px)] lg:self-start lg:overflow-y-auto lg:pr-1">
           <div className="card p-4">
-            <PhonePreview videoRef={videoRef} dims={dims} aspect={aspect} cropX={cropX} scene={scene} segments={segments} />
+            <PhonePreview videoRef={videoRef} dims={dims} aspect={aspect} cropX={cropX} scene={scene} segments={segments} guides={guides} />
             <div className="mt-4 grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="Aspect ratio">
               {(['9:16', '1:1', '4:5', '16:9'] as Aspect[]).map((a) => (
                 <button
@@ -648,6 +678,36 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
                 </button>
               ))}
             </div>
+            {aspect === '9:16' && (
+              <div className="mt-3">
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] text-muted" title="Where each app puts its buttons and text. Shown here only, never in the export.">
+                    Safe zones
+                  </span>
+                  <div className="ml-auto flex rounded-lg border border-line bg-panel-2 p-0.5 text-[11px]" role="radiogroup" aria-label="Safe-zone guides">
+                    {([null, 'tiktok', 'reels', 'shorts'] as const).map((g) => (
+                      <button
+                        key={g ?? 'off'}
+                        role="radio"
+                        aria-checked={guides === g}
+                        onClick={() => setGuides(g)}
+                        className={`rounded-md px-2 py-0.5 ${guides === g ? 'bg-line text-white' : 'text-muted hover:text-white'}`}
+                      >
+                        {g ? SAFE_ZONES[g].name : 'Off'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {guides && captionsOn && captionsCovered(guides, captionY) && (
+                  <p className="rise mt-2 flex items-center justify-between gap-2 rounded-lg border border-warm/50 bg-warm/10 px-2.5 py-1.5 text-[11px]" role="status">
+                    <span>Captions sit under {SAFE_ZONES[guides].name}'s own text.</span>
+                    <button className="shrink-0 font-semibold underline" onClick={() => setCaptionY(safeCaptionY(guides))}>
+                      Move them up
+                    </button>
+                  </p>
+                )}
+              </div>
+            )}
           </div>
 
           <StylePanel
@@ -711,6 +771,7 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
             onBatch={() => void runExports(radar.suggestions.map((s) => ({ start: s.start, end: s.end })))}
             onCancel={() => abortRef.current?.abort()}
             onSubtitles={(k) => {
+              track('Subtitle file', { format: k });
               if (k === 'srt') download(`${base}.srt`, toSRT(subtitleLines));
               else if (k === 'vtt') download(`${base}.vtt`, toVTT(subtitleLines), 'text/vtt');
               else download(`${base}.txt`, toTXT(words));
@@ -718,6 +779,8 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
             onShare={() => void share()}
             onUpgrade={onUpgrade}
           />
+
+          {kit && <PostKitPanel kit={kit} scope={clip ? 'clip' : 'video'} onCopy={(platform, part) => track('Post kit copied', { platform, part })} />}
         </aside>
       </div>
 

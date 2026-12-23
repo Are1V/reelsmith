@@ -1,12 +1,17 @@
-// Offline support. App files are cached as they load; AI models are cached separately by
-// Transformers.js (Cache API), so after one successful run Reelsmith works without internet.
-const CACHE = 'reelsmith-v1';
+// Offline support, and "Share → Reelsmith" for the installed app.
+// App files are cached as they load; AI models are cached separately by Transformers.js
+// (Cache API), so after one successful run Reelsmith works without internet.
+const CACHE = 'reelsmith-v2';
+// A video shared from another app waits here, on this device, until the page picks it up.
+// Keep both names in step with src/lib/inbox.ts.
+const INBOX = 'reelsmith-inbox';
+const INBOX_KEY = 'shared-media';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('reelsmith-') && k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('reelsmith-') && k !== CACHE && k !== INBOX).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -19,9 +24,41 @@ const put = (req, res) => {
   return res;
 };
 
+// Web Share Target: the system share sheet POSTs the file here (see share_target in the manifest).
+async function receiveShare(req) {
+  const back = new URL('./', self.registration.scope);
+  try {
+    const form = await req.formData();
+    const file = form.getAll('media').find((f) => typeof f !== 'string' && f.size > 0);
+    if (!file) throw new Error('nothing shared');
+    const inbox = await caches.open(INBOX);
+    await inbox.put(
+      new URL(INBOX_KEY, self.registration.scope).href,
+      new Response(file, {
+        headers: {
+          'content-type': file.type || 'application/octet-stream',
+          'x-name': encodeURIComponent(file.name || 'shared-video'),
+          'x-modified': String(file.lastModified || Date.now()),
+        },
+      }),
+    );
+    back.searchParams.set('shared', '1');
+  } catch {
+    back.searchParams.set('shared', 'failed');
+  }
+  return Response.redirect(back.href, 303);
+}
+
 self.addEventListener('fetch', (e) => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+
+  if (req.method === 'POST' && url.pathname.endsWith('/share-target')) {
+    e.respondWith(receiveShare(req));
+    return;
+  }
+  if (req.method !== 'GET') return;
 
   // Pages: network first so updates ship immediately, cache as fallback.
   if (req.mode === 'navigate') {

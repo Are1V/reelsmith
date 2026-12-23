@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="public/favicon.svg" width="72" alt="" />
+<img src="public/icons/icon.svg" width="96" alt="Reelsmith logo" />
 
 # Reelsmith
 
@@ -9,7 +9,7 @@
 Free AI subtitles, animated captions and vertical clips, with no uploads, no watermark and no limits.
 Whisper runs on *your* GPU via WebGPU; video is cut and encoded locally with WebCodecs.
 
-[**▶ Try it**](https://YOUR-USERNAME.github.io/reelsmith/) · [Features](#features) · [How it works](#how-it-works) · [Run locally](#run-locally) · [Roadmap](#roadmap)
+[**▶ Open Reelsmith**](https://are1v.github.io/reelsmith/) · [Install the app](#install-it-as-an-app) · [Features](#features) · [How it works](#how-it-works) · [Run locally](#run-locally) · [Selling Pro](#selling-pro)
 
 <img src="docs/workspace.png" alt="Reelsmith editor: transcript, Hook Radar and live 9:16 preview" width="900" />
 
@@ -23,7 +23,8 @@ speech recognition and video encoding itself. Reelsmith is what that looks like.
 
 | | Typical paid clip tools | **Reelsmith** |
 |---|---|---|
-| Price | $15–30 / month | **Free** (optional Pro $5) |
+| Price | $15–30 / month | **Free** (optional Pro) |
+| Where the AI runs | Their servers | **Your device** |
 | Watermark on free plan | Yes | **Never** |
 | Uploads your video | Yes | **Never**: nothing leaves your device |
 | Length / minute limits | Yes | **None** |
@@ -60,7 +61,17 @@ speech recognition and video encoding itself. Reelsmith is what that looks like.
 - **💾 Autosave**: transcripts and edits are saved in your browser (IndexedDB). Re-open the same video and you're
   back where you left off. Only text is stored, never the video.
 - **📴 Works offline** after the first run: a service worker caches the app, and Transcribe caches the model.
-- **🔒 Private**: no backend, no analytics, no account.
+- **📣 Post kit**: a ready-to-paste title, caption and hashtags for TikTok, Reels and Shorts, written from what was
+  actually said in the clip. Hashtags are the clip's most distinctive words and phrases (TF-IDF against the rest of the
+  video), so they work in any language, Persian and Arabic included. No LLM and nothing invented. Batch exports get a
+  post-kit file for every clip.
+- **🛡️ Safe-zone guides**: overlays where TikTok, Reels and Shorts draw their buttons and text, with a one-click fix
+  when your captions would end up underneath. Preview only, never exported.
+- **📲 A real app**: installs on Windows, Mac, Linux, ChromeOS, Android, iPhone and iPad. Once installed, video files
+  get an "Open with Reelsmith" option on the desktop, and phones can share a video from the gallery straight into the
+  editor.
+- **🔒 Private**: no backend and no account. No analytics either, unless the site owner turns on a cookieless provider
+  (see [Analytics](#analytics-optional)), and even then never file names or transcripts.
 
 <p align="center"><img src="docs/caption-styles.png" alt="All caption styles in English, Persian and Arabic" width="900" /></p>
 
@@ -93,8 +104,14 @@ speech recognition and video encoding itself. Reelsmith is what that looks like.
 | [`src/lib/exporter.ts`](src/lib/exporter.ts) | Segment-by-segment decode → crop → overlay → encode via Mediabunny, with sample-accurate audio splicing; WASM AAC fallback |
 | [`src/lib/history.ts`](src/lib/history.ts) | Undo/redo |
 | [`src/lib/projects.ts`](src/lib/projects.ts) | Transcript autosave/restore in IndexedDB |
-| [`public/sw.js`](public/sw.js) | Offline service worker (production builds only) |
+| [`src/lib/postKit.ts`](src/lib/postKit.ts) | Post kit: hook, supporting line and TF-IDF hashtags (phrases, names, RTL) per platform |
+| [`src/lib/safeZones.ts`](src/lib/safeZones.ts) | TikTok / Reels / Shorts UI zones, drawn over the preview |
+| [`public/sw.js`](public/sw.js) | Offline service worker and the share target (production builds only) |
+| [`src/lib/inbox.ts`](src/lib/inbox.ts) | Files arriving from the OS: "Share → Reelsmith" and "Open with Reelsmith" |
+| [`src/lib/install.ts`](src/lib/install.ts) | The Install button (and Add to Home Screen steps on iOS) |
+| [`src/config.ts`](src/config.ts) | Site settings and the Pro plans |
 | [`src/lib/pro.ts`](src/lib/pro.ts) | Optional Pro license check via Lemon Squeezy's public License API |
+| [`src/lib/analytics.ts`](src/lib/analytics.ts) | Optional cookieless usage counts (Plausible or Umami) |
 
 **Models** (downloaded once from Hugging Face, then cached by the browser):
 `onnx-community/whisper-{tiny,base,small}_timestamped`, about 40 / 80 / 250 MB.
@@ -109,6 +126,20 @@ speech recognition and video encoding itself. Reelsmith is what that looks like.
 | Phones | Works on recent devices, slowly | ✅ |
 
 Practical file-size limit is whatever your browser can hold in memory (usually ~2 GB).
+
+## Install it as an app
+
+Reelsmith is a Progressive Web App: one codebase, installable everywhere, no app store and nothing to update by hand.
+
+| Device | How | What you get |
+|---|---|---|
+| Windows, Mac, Linux, ChromeOS | Chrome or Edge: **Install** button in the header (or the install icon in the address bar) | Its own window and dock/taskbar icon; **Open with → Reelsmith** for video and audio files |
+| Android | Chrome: **Install app** | Home-screen icon; **Share → Reelsmith** from the gallery or camera |
+| iPhone, iPad | Safari: **Share → Add to Home Screen** | Full-screen app with its own icon |
+
+Want it in the stores too? [PWABuilder](https://www.pwabuilder.com/) packages the live URL for Google Play and the
+Microsoft Store without code changes (Play needs a `/.well-known/assetlinks.json` on the domain, so use a custom domain
+or a `<user>.github.io` site for that).
 
 ## Run locally
 
@@ -128,38 +159,72 @@ E2E_WHISPER=1 npm run test:e2e    # also transcribe real speech with Whisper (do
 
 The browser tests generate their own media (voiced bursts with known pauses and an "um"), then check the
 **exported files themselves**: frame size, duration, audio/video sync, and that no pause longer than 0.6 s survives
-jump cuts. They also cover audiograms, undo/redo, autosave restore and the legal pages. CI runs everything before each
-deploy.
+jump cuts. They also cover audiograms, undo/redo, autosave restore, the legal pages, the Pro dialog, the post kit
+(including copying to the clipboard), safe-zone warnings, the manifest and installability, the share target, "Open with"
+and the iPhone install steps. CI runs everything before each deploy.
+
+Brand and store images are generated, not drawn by hand:
+
+```bash
+npm run brand          # logo → favicon.svg/.ico, app icons (incl. maskable + Apple), og.png social card
+npm run store-assets   # real screenshots of the app for the install dialog, and docs/workspace.png
+```
 
 ## Deploy for free (GitHub Pages)
 
 1. Push this repo to GitHub.
 2. **Settings → Pages → Source: GitHub Actions.**
 3. Push to `main`; [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) runs the tests, builds and publishes it.
-4. Replace `YOUR-USERNAME` in this README. (The app's GitHub link is set automatically from the repository.)
-5. Optional: add a `VITE_CONTACT_EMAIL` repository variable. It's shown on the Privacy / Terms / Refunds page,
+   The site's address (for link previews) and the app's GitHub link are set automatically.
+4. Optional: add a `VITE_CONTACT_EMAIL` repository variable. It's shown on the Privacy / Terms / Refunds page,
    which otherwise points people to GitHub issues.
+5. Optional: a custom domain (Settings → Pages) looks more trustworthy, and helps search ranking and store listings.
 
 The build is fully static, with relative paths, so it also works on Netlify or any static host. (Cloudflare Pages caps
 files at 25 MB, and the ONNX Runtime WASM file is ~27 MB.)
 
-## The Pro plan (optional)
+## Selling Pro
 
-Everything that matters is free, including jump cuts, audiograms and headlines. Pro ($5) unlocks 5 extra caption
-styles, custom highlight colours, 1080p export, all Hook Radar suggestions, batch export, your logo and auto-emoji.
-It's there to fund development. To enable it:
+Everything that matters is free, including jump cuts, audiograms, headlines and the post kit. Pro unlocks 5 extra
+caption styles, custom highlight colours, 1080p export, all Hook Radar suggestions, batch export (with a post kit per
+clip), your logo and auto-emoji. Three plans: **Monthly ($9)**, **Yearly ($49, the default)** and **Lifetime ($79)**.
+Until a checkout link is set, the site shows Pro as "coming soon", so it's safe to deploy first and sell later.
 
-1. Create a product with **license keys** enabled on [Lemon Squeezy](https://www.lemonsqueezy.com/). It acts as
-   merchant of record and handles global sales tax. Check that it pays out to your country.
-2. In GitHub **Settings → Secrets and variables → Actions → Variables**, add:
-   - `VITE_PRO_CHECKOUT_URL`: your checkout link
-   - `VITE_LS_STORE_ID`: your store ID (keys from other stores are rejected)
-3. Redeploy. Locally, copy `.env.example` to `.env`. In `npm run dev` there's also a "Dev mode: unlock Pro" button.
-4. Payment providers require a privacy policy, terms and a refund policy. They're built in at `#privacy`, `#terms`
+1. Create a store on [Lemon Squeezy](https://www.lemonsqueezy.com/). It's the merchant of record, so it handles VAT and
+   sales tax worldwide. Check that it pays out to your country.
+2. Create one product, **Reelsmith Pro**, with **license keys** turned on (an activation limit of 3–5 is fair), and three
+   variants: monthly subscription, yearly subscription, and a single payment for Lifetime.
+3. In GitHub **Settings → Secrets and variables → Actions → Variables**, add:
+
+   | Variable | Value |
+   |---|---|
+   | `VITE_CHECKOUT_MONTHLY`, `VITE_CHECKOUT_YEARLY`, `VITE_CHECKOUT_LIFETIME` | Each variant's checkout link (Share → Copy link). Plans without a link are hidden. |
+   | `VITE_LS_STORE_ID` | Your store ID: keys from other stores are rejected |
+   | `VITE_LS_PRODUCT_IDS` | Optional: your Pro product ID(s), comma-separated, so keys for anything else you sell don't unlock Pro |
+   | `VITE_PRICE_MONTHLY`, `VITE_PRICE_YEARLY`, `VITE_PRICE_LIFETIME` | Optional: prices as shown on the site, if not $9 / $49 / $79. The yearly "Save x%" badge is worked out from them. |
+
+4. Re-run the deploy workflow (Actions → Deploy to GitHub Pages → Run workflow). Locally, copy `.env.example` to
+   `.env`. In `npm run dev` there's also a "Dev mode: unlock Pro" button.
+5. Buyers get their license key by email and paste it into the Pro dialog. Subscriptions that end stop validating, and
+   the app turns Pro off at its next weekly check.
+6. Payment providers require a privacy policy, terms and a refund policy. They're built in at `#privacy`, `#terms`
    and `#refunds` (see [`src/components/Legal.tsx`](src/components/Legal.tsx)). Read them and adjust to your situation.
+
+Link straight to the Pro dialog from posts and emails with `https://<your-site>/#pro`, or to the plans with `#pricing`.
 
 > Honest note: this is open source, so the license check can be bypassed by anyone who edits the code.
 > That's by design. Pro is priced so that supporting the project is easier than patching it.
+
+## Analytics (optional)
+
+To see where people drop off (opened a file → transcribed → exported → opened Pro → clicked checkout), set **one** of:
+
+- `VITE_PLAUSIBLE_DOMAIN`: your site's domain in [Plausible](https://plausible.io/) (optional `VITE_PLAUSIBLE_SRC` for a self-hosted script), or
+- `VITE_UMAMI_WEBSITE_ID`: your [Umami](https://umami.is/) website ID (optional `VITE_UMAMI_SRC`).
+
+Both are cookieless. Reelsmith sends only anonymous events such as `File opened`, `Transcribe finished`, `Export`,
+`Pro opened` (with which locked feature was clicked), `Checkout clicked`, `Post kit copied` and `App installed`, never
+file names, transcripts or anything typed. The privacy page updates itself to say so. With neither set, nothing is sent.
 
 ## Roadmap
 
@@ -168,6 +233,10 @@ It's there to fund development. To enable it:
 - [x] Headline, progress bar and logo overlay
 - [x] Undo/redo for transcript edits
 - [x] Import existing subtitles
+- [x] Post kit: titles, captions and hashtags per platform
+- [x] Safe-zone guides for TikTok, Reels and Shorts
+- [x] Installable app: "Open with" on desktop, "Share to" on Android
+- [x] Monthly, yearly and lifetime Pro plans
 - [ ] Face-tracking auto-reframe (MediaPipe)
 - [ ] Multilingual subtitle translation (beyond → English)
 - [ ] Optional in-browser LLM (WebLLM) to title clips and write hooks

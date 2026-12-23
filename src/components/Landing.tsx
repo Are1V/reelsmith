@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import type { FileSource } from '../App';
+import { DEFAULT_PLAN, PLANS, planById, type PlanId } from '../config';
+import { isMedia } from '../lib/inbox';
 import { deleteProject, recentProjects, type SavedProject } from '../lib/projects';
 import { formatTime } from '../lib/subtitles';
 import HeroDemo from './HeroDemo';
+import InstallButton from './InstallButton';
 
 const STEPS = [
   ['1', 'Drop a video', 'Lecture, podcast, vlog, interview. Any length, any of 90+ languages.'],
@@ -16,13 +20,23 @@ const FEATURES = [
   ['📱', 'Vertical in one click', 'Reframe to 9:16, 1:1 or 4:5 for TikTok, Shorts and Reels, and drag to choose the framing.'],
   ['🔤', 'Animated captions', '8 styles with custom size, colour and caps. Burned in exactly as previewed.'],
   ['🌍', '90+ languages, RTL done right', 'Arabic, Persian, Urdu, Pashto and Hebrew captions render right-to-left with proper letter shaping.'],
+  ['📣', 'Post kit', 'A title, caption and hashtags for TikTok, Reels and Shorts, taken from what you actually said. Written on your device, in your language.'],
+  ['🛡️', 'Safe-zone guides', 'See where TikTok, Reels and Shorts put their buttons and text, so your captions never end up underneath them.'],
   ['🎙️', 'Podcast audiograms', 'Audio only? Export an animated waveform video with your cover art and captions, ready for Reels and Shorts.'],
   ['▤', 'Headlines & progress bar', 'The bold title and progress bar that keep viewers watching to the end. Pro adds your logo to every clip.'],
+  ['📲', 'A real app', 'Install it on your computer or phone. Open videos straight from your files, or share them from your gallery.'],
   ['🔒', 'Private and offline', 'Nothing is uploaded. After the first visit, it even works without internet.'],
 ];
 
+const APP: [string, string, string][] = [
+  ['💻', 'Windows, Mac, Linux, Chromebook', 'In Chrome or Edge, press Install. Reelsmith opens in its own window, and your video files get an “Open with Reelsmith” option.'],
+  ['🤖', 'Android', 'Install it from Chrome. Then share any video from your gallery or camera straight to Reelsmith.'],
+  ['📱', 'iPhone & iPad', 'In Safari, tap Share, then Add to Home Screen. It opens full screen, like any other app.'],
+];
+
 const COMPARE: [string, string, string][] = [
-  ['Price', '$15–30 / month', 'Free (Pro $5)'],
+  ['Price', '$15–30 / month', 'Free (Pro optional)'],
+  ['Where the AI runs', 'Their servers', 'Your device'],
   ['Watermark on free plan', 'Yes', 'Never'],
   ['Upload your video', 'Required', 'Never'],
   ['Minutes / length limits', 'Yes', 'None'],
@@ -32,7 +46,9 @@ const COMPARE: [string, string, string][] = [
 ];
 
 const FAQ = [
-  ['Is it really free?', 'Yes. Everything runs on your computer, so it costs us nothing to serve you. Pro ($5) adds extra styles, 1080p, custom colours, batch export and all Hook Radar picks, and funds development.'],
+  ['Is it really free?', 'Yes. Everything runs on your computer, so it costs us nothing to serve you. Pro adds extra caption styles, 1080p, custom colours, your logo, batch export and every Hook Radar pick, and it pays for development.'],
+  ['Is there an app?', 'Yes. Reelsmith installs like an app on Windows, Mac, Linux, Chromebook, Android, iPhone and iPad: press Install in Chrome or Edge, or Add to Home Screen in Safari. Once installed you can open videos from your files or share them from your gallery.'],
+  ['Can I cancel Pro?', 'Anytime. Monthly and yearly plans are subscriptions you can cancel from the link in your receipt email. Lifetime is a single payment. Every plan comes with a 14-day money-back guarantee.'],
   ['Which browsers work?', 'Chrome, Edge and other Chromium browsers work best, and Safari 26+ works too. Firefox works in slower CPU mode.'],
   ['How long can my video be?', 'Anything your browser can hold in memory, usually up to about 2 GB. The first run downloads the AI model (40–250 MB) once; after that it is cached.'],
   ['Is my transcript saved?', 'Yes, in your own browser. Open the same video again and your transcript and edits come right back. The video itself is never stored or uploaded.'],
@@ -47,7 +63,9 @@ const ago = (t: number) => {
   return h < 24 ? `${h} h ago` : `${Math.round(h / 24)} d ago`;
 };
 
-export default function Landing({ onFile, onUpgrade }: { onFile(f: File): void; onUpgrade(): void }) {
+type Props = { onFile(f: File, source: FileSource): void; onUpgrade(plan?: PlanId): void };
+
+export default function Landing({ onFile, onUpgrade }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState(false);
   const [recent, setRecent] = useState<SavedProject[]>([]);
@@ -56,9 +74,12 @@ export default function Landing({ onFile, onUpgrade }: { onFile(f: File): void; 
     void recentProjects().then(setRecent);
   }, []);
 
-  const pick = (files: FileList | null) => {
+  const [plan, setPlan] = useState<PlanId>(DEFAULT_PLAN);
+  const shown = planById(plan);
+
+  const pick = (files: FileList | null, source: FileSource) => {
     const f = files?.[0];
-    if (f && (f.type.startsWith('video/') || f.type.startsWith('audio/') || /\.(mp4|mov|webm|mkv|m4a|mp3|wav)$/i.test(f.name))) onFile(f);
+    if (f && isMedia(f)) onFile(f, source);
   };
 
   return (
@@ -93,7 +114,7 @@ export default function Landing({ onFile, onUpgrade }: { onFile(f: File): void; 
             onDrop={(e) => {
               e.preventDefault();
               setDrag(false);
-              pick(e.dataTransfer.files);
+              pick(e.dataTransfer.files, 'drop');
             }}
             onClick={() => input.current?.click()}
             onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && input.current?.click()}
@@ -110,7 +131,7 @@ export default function Landing({ onFile, onUpgrade }: { onFile(f: File): void; 
               <p className="text-lg font-semibold">{drag ? 'Drop it!' : 'Drop a video, or click to choose'}</p>
               <p className="text-sm text-muted">MP4, MOV, WebM, MKV or audio · stays on your device</p>
             </div>
-            <input ref={input} type="file" accept="video/*,audio/*,.mkv" hidden onChange={(e) => pick(e.target.files)} />
+            <input ref={input} type="file" accept="video/*,audio/*,.mkv" hidden onChange={(e) => pick(e.target.files, 'picker')} />
           </div>
 
           {recent.length > 0 && (
@@ -195,12 +216,44 @@ export default function Landing({ onFile, onUpgrade }: { onFile(f: File): void; 
         </div>
       </section>
 
+      <section className="mx-auto mt-20 max-w-6xl px-4" id="app">
+        <h2 className="text-center font-display text-3xl tracking-wide sm:text-4xl">INSTALL IT LIKE AN APP</h2>
+        <p className="mx-auto mt-3 max-w-2xl text-center text-muted">
+          No app store, no account and nothing to update by hand. Same private editor, with its own icon and window.
+        </p>
+        <div className="mt-8 grid gap-4 md:grid-cols-3">
+          {APP.map(([icon, title, body]) => (
+            <div key={title} className="card p-5">
+              <div className="text-2xl">{icon}</div>
+              <h3 className="mt-2 font-semibold">{title}</h3>
+              <p className="mt-1 text-sm text-muted">{body}</p>
+            </div>
+          ))}
+        </div>
+        <div className="mt-6 flex justify-center">
+          <InstallButton className="btn-primary" />
+        </div>
+      </section>
+
       <section className="mx-auto mt-20 grid max-w-4xl gap-4 px-4 md:grid-cols-2" id="pricing">
         <div className="card p-6">
           <p className="label">Free forever</p>
           <p className="mt-2 font-display text-5xl">$0</p>
           <ul className="mt-5 space-y-2 text-sm">
-            {['Unlimited transcription, 90+ languages', 'SRT / VTT / TXT export', 'Unlimited clips, no watermark', 'Jump cuts: remove pauses & “um”s', 'Audiograms for podcasts', 'Headline + progress bar', '3 caption styles + size & caps', '720p export', 'Hook Radar heatmap + top clip pick', 'Autosaved projects, works offline'].map((x) => (
+            {[
+              'Unlimited transcription, 90+ languages',
+              'SRT / VTT / TXT export',
+              'Unlimited clips, no watermark',
+              'Jump cuts: remove pauses & “um”s',
+              'Post kit: titles, captions & hashtags',
+              'Safe-zone guides for TikTok, Reels, Shorts',
+              'Audiograms for podcasts',
+              'Headline + progress bar',
+              '3 caption styles + size & caps',
+              '720p export',
+              'Hook Radar heatmap + top clip pick',
+              'Installable app, works offline',
+            ].map((x) => (
               <li key={x} className="flex gap-2">
                 <span className="text-green-400">✓</span>
                 {x}
@@ -212,18 +265,35 @@ export default function Landing({ onFile, onUpgrade }: { onFile(f: File): void; 
           <div className="grad-bg absolute inset-x-0 top-0 h-1" />
           <span className="grad-bg absolute right-4 top-4 rounded-full px-2 py-0.5 text-[10px] font-bold text-black">POPULAR</span>
           <p className="label">Pro</p>
-          <p className="mt-2 font-display text-5xl">
-            $5<span className="text-lg text-muted"> / month</span>
+          {PLANS.length > 1 && (
+            <div className="mt-3 inline-flex rounded-xl border border-line bg-panel-2 p-0.5" role="radiogroup" aria-label="Billing">
+              {PLANS.map((p) => (
+                <button
+                  key={p.id}
+                  role="radio"
+                  aria-checked={p.id === shown.id}
+                  onClick={() => setPlan(p.id)}
+                  className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${p.id === shown.id ? 'bg-line text-white' : 'text-muted hover:text-white'}`}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+          )}
+          <p className="mt-3 flex flex-wrap items-baseline gap-x-2 font-display text-5xl">
+            {shown.price}
+            <span className="font-sans text-lg text-muted">{shown.period}</span>
+            {shown.badge && <span className="self-center rounded-full bg-warm/15 px-2 py-0.5 font-sans text-xs font-bold text-warm">{shown.badge}</span>}
           </p>
           <ul className="mt-5 space-y-2 text-sm">
-            {['Everything in Free', 'All 8 animated caption styles', 'Custom highlight colours', '1080p export', 'All Hook Radar suggestions', 'Batch-export every suggested clip', 'Your logo on every clip', 'Auto-emoji captions 🔥'].map((x) => (
+            {['Everything in Free', 'All 8 animated caption styles', 'Custom highlight colours', '1080p export', 'All Hook Radar suggestions', 'Batch-export every suggested clip, with a post kit for each', 'Your logo on every clip', 'Auto-emoji captions 🔥'].map((x) => (
               <li key={x} className="flex gap-2">
                 <span className="text-warm">✦</span>
                 {x}
               </li>
             ))}
           </ul>
-          <button className="btn-primary mt-6 w-full" onClick={onUpgrade}>
+          <button className="btn-primary mt-6 w-full" onClick={() => onUpgrade(shown.id)}>
             Get Pro
           </button>
         </div>

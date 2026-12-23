@@ -12,7 +12,8 @@ type Props = {
   onCaptionY(v: number): void;
   onEmoji(v: boolean): void;
   onTweaks(t: CaptionTweaks): void;
-  onUpgrade(): void;
+  /** Opens the Pro dialog; `feature` names what was locked. */
+  onUpgrade(feature: string): void;
 };
 
 const Pro = () => <span className="rounded bg-warm/15 px-1 text-[9px] font-bold text-warm">PRO</span>;
@@ -45,7 +46,7 @@ export default function StylePanel(p: Props) {
           return (
             <button
               key={s.id}
-              onClick={() => (locked ? p.onUpgrade() : p.onStyle(s.id))}
+              onClick={() => (locked ? p.onUpgrade('caption-style') : p.onStyle(s.id))}
               className={`relative flex h-11 items-center justify-center truncate rounded-lg border px-2 text-sm transition ${
                 selected ? 'border-hot bg-hot/15 ring-1 ring-hot/40' : 'border-line bg-panel-2 hover:border-muted/50'
               }`}
@@ -94,7 +95,7 @@ export default function StylePanel(p: Props) {
               <button
                 key={c}
                 aria-label={`Highlight ${c}`}
-                onClick={() => (p.isPro ? p.onTweaks({ ...p.tweaks, color: c }) : p.onUpgrade())}
+                onClick={() => (p.isPro ? p.onTweaks({ ...p.tweaks, color: c }) : p.onUpgrade('highlight-colour'))}
                 className={`h-7 w-7 rounded-full border-2 transition hover:scale-110 ${p.tweaks.color === c ? 'border-white' : 'border-transparent'}`}
                 style={{ background: c }}
               />
@@ -110,7 +111,7 @@ export default function StylePanel(p: Props) {
             AA&nbsp;ALL CAPS
           </button>
           <button
-            onClick={() => (p.isPro ? p.onEmoji(!p.emoji) : p.onUpgrade())}
+            onClick={() => (p.isPro ? p.onEmoji(!p.emoji) : p.onUpgrade('auto-emoji'))}
             className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold ${p.emoji ? 'border-hot bg-hot/15' : 'border-line bg-panel-2 text-muted'}`}
           >
             🔥 Auto-emoji {!p.isPro && <Pro />}

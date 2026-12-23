@@ -43,6 +43,76 @@ test('landing page, pricing and legal pages', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 });
 
+test('Pro dialog: plans, coming-soon state, Escape and the #pro link', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('banner').getByRole('button', { name: 'Go Pro' }).click();
+  const dialog = page.getByRole('dialog', { name: /REELSMITH PRO/ });
+  await expect(dialog).toBeVisible();
+  for (const plan of ['Monthly', 'Yearly', 'Lifetime']) await expect(dialog.getByRole('radio', { name: new RegExp(plan) })).toBeVisible();
+  await expect(dialog.getByRole('radio', { name: /Yearly/ })).toHaveAttribute('aria-checked', 'true');
+  await expect(dialog.getByRole('radio', { name: /Yearly/ })).toContainText('Save 55%');
+  // No checkout link in this build: say so plainly, and don't ask for a license key.
+  await expect(dialog.getByText('Pro goes on sale soon.')).toBeVisible();
+  await expect(dialog.getByLabel(/license key/)).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+
+  // The pricing card's plan switch, then "Get Pro" opens the dialog on that plan.
+  const billing = page.getByRole('radiogroup', { name: 'Billing' });
+  await billing.getByRole('radio', { name: 'Lifetime' }).click();
+  await expect(page.locator('#pricing')).toContainText('$79');
+  await page.locator('#pricing').getByRole('button', { name: 'Get Pro' }).click();
+  await expect(dialog.getByRole('radio', { name: /Lifetime/ })).toHaveAttribute('aria-checked', 'true');
+  await dialog.getByRole('button', { name: 'Close' }).click();
+
+  // Links like https://…/#pro open the dialog directly.
+  await page.goto('/#pro');
+  await expect(page.getByRole('dialog', { name: /REELSMITH PRO/ })).toBeVisible();
+  expect(new URL(page.url()).hash).toBe('');
+});
+
+test('post kit: a title, caption and hashtags for each platform, ready to copy', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await open(page, files().audio);
+  const kit = page.getByTestId('post-kit');
+  await expect(kit).toBeVisible();
+
+  const caption = kit.getByRole('textbox', { name: 'TikTok caption' });
+  await expect(caption).toHaveValue('Hello there.\n\n#Test');
+  await kit.getByRole('button', { name: 'Copy TikTok caption' }).click();
+  await expect(kit.getByRole('button', { name: 'Copy TikTok caption' })).toHaveText('✓ Copied');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Hello there.\n\n#Test');
+
+  await kit.getByRole('tab', { name: 'Shorts' }).click();
+  await expect(kit.getByRole('textbox', { name: 'Shorts title' })).toHaveValue('Hello there.');
+  await expect(kit.getByRole('textbox', { name: 'Shorts description' })).toHaveValue(/#Shorts$/);
+
+  // The on-screen headline becomes the title everywhere.
+  await page.getByRole('switch', { name: /Headline/ }).click();
+  await page.getByLabel('Headline text').fill('The two words that matter');
+  await expect(kit.getByRole('textbox', { name: 'Shorts title' })).toHaveValue('The two words that matter');
+});
+
+test('safe-zone guides warn when captions sit under the platform UI', async ({ page }) => {
+  await open(page, files().audio);
+  const guides = page.getByRole('radiogroup', { name: 'Safe-zone guides' });
+  await guides.getByRole('radio', { name: 'TikTok' }).click();
+  await expect(guides.getByRole('radio', { name: 'TikTok' })).toHaveAttribute('aria-checked', 'true');
+  const warning = page.getByText(/Captions sit under TikTok/);
+  await expect(warning).toBeHidden();
+
+  // Push the captions to the very bottom of the frame.
+  await page.getByLabel('Position', { exact: true }).press('End');
+  await expect(warning).toBeVisible();
+  await page.getByRole('button', { name: 'Move them up' }).click();
+  await expect(warning).toBeHidden();
+  await expect(page.getByLabel('Position', { exact: true })).toHaveValue('0.7');
+
+  // The guides only apply to vertical video.
+  await page.getByRole('radio', { name: '16:9' }).click();
+  await expect(guides).toBeHidden();
+});
+
 test('jump cuts remove pauses and fillers from the exported video', async ({ page }) => {
   const video = await makeVideo(page);
   await open(page, video);

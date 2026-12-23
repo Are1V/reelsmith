@@ -25,7 +25,8 @@ type Props = {
   onCancel(): void;
   onSubtitles(kind: 'srt' | 'vtt' | 'txt'): void;
   onShare(): void;
-  onUpgrade(): void;
+  /** Opens the Pro dialog; `feature` names what was locked. */
+  onUpgrade(feature: string): void;
 };
 
 const Pro = () => <span className="rounded bg-warm/15 px-1 text-[9px] font-bold text-warm">PRO</span>;
@@ -100,7 +101,7 @@ export default function ExportPanel(p: Props) {
       </div>
 
       <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm">
-        <input type="checkbox" checked={p.hd && p.isPro} onChange={(e) => (p.isPro ? p.onHd(e.target.checked) : p.onUpgrade())} />
+        <input type="checkbox" checked={p.hd && p.isPro} onChange={(e) => (p.isPro ? p.onHd(e.target.checked) : p.onUpgrade('1080p'))} />
         1080p {!p.isPro && <Pro />}
         <span className="text-xs text-muted">· free: 720p, never a watermark</span>
       </label>
@@ -130,7 +131,7 @@ export default function ExportPanel(p: Props) {
             </button>
           )}
           {p.suggestionCount > 1 && (
-            <button className="btn-ghost w-full" disabled={!p.canExport} onClick={() => (p.isPro ? p.onBatch() : p.onUpgrade())}>
+            <button className="btn-ghost w-full" disabled={!p.canExport} onClick={() => (p.isPro ? p.onBatch() : p.onUpgrade('batch-export'))}>
               ⚡ Export all {p.suggestionCount} Hook Radar clips {!p.isPro && <Pro />}
             </button>
           )}

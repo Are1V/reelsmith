@@ -17,7 +17,8 @@ type Props = {
   onLogo(l: LogoOptions | null): void;
   onPalette(i: number): void;
   onCover(c: ImageBitmap | null): void;
-  onUpgrade(): void;
+  /** Opens the Pro dialog; `feature` names what was locked. */
+  onUpgrade(feature: string): void;
   onError(msg: string): void;
 };
 
@@ -122,7 +123,7 @@ export default function OverlayPanel(p: Props) {
             </div>
           </>
         ) : (
-          <Toggle on={false} onClick={() => (p.isPro ? logoInput.current?.click() : p.onUpgrade())}>
+          <Toggle on={false} onClick={() => (p.isPro ? logoInput.current?.click() : p.onUpgrade('logo'))}>
             ◎ Add your logo {!p.isPro && <Pro />}
           </Toggle>
         )}

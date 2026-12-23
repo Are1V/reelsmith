@@ -12,7 +12,8 @@ type Props = {
   isPro: boolean;
   onSeek(t: number): void;
   onPick(c: Clip): void;
-  onUpgrade(): void;
+  /** Opens the Pro dialog; `feature` names what was locked. */
+  onUpgrade(feature: string): void;
 };
 
 /** cold → hot colour ramp */
@@ -70,7 +71,7 @@ export default function HookRadar({ heat, suggestions, duration, time, clip, isP
             return (
               <button
                 key={s.start}
-                onClick={() => (locked ? onUpgrade() : onPick({ start: s.start, end: s.end }))}
+                onClick={() => (locked ? onUpgrade('hook-radar') : onPick({ start: s.start, end: s.end }))}
                 className={`relative rounded-xl border border-line bg-panel-2 p-3 text-left transition hover:border-hot ${
                   clip && Math.abs(clip.start - s.start) < 0.01 ? 'border-hot' : ''
                 }`}

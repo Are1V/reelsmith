@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { CONTACT, CONTACT_LABEL, REPO_URL } from '../config';
+import { ANALYTICS } from '../lib/analytics';
 
-const UPDATED = 'November 2026';
+const UPDATED = 'December 2026';
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
@@ -42,8 +43,20 @@ export default function Legal({ anchor, onBack }: { anchor: string; onBack(): vo
           them, or use “forget” on the home page.
         </p>
         <p>
-          <b>No analytics, no ads, no tracking cookies.</b>
+          <b>Shared videos:</b> when you share a video to the installed app from another app, your browser keeps it in this
+          device's storage only until the editor opens it, then deletes it.
         </p>
+        {ANALYTICS ? (
+          <p>
+            <b>No ads, no tracking cookies.</b> To learn which features people use, the site counts anonymous events (for
+            example “a clip was exported”) with {ANALYTICS}, which sets no cookies and stores no personal data. File names,
+            transcripts and anything you type are never sent.
+          </p>
+        ) : (
+          <p>
+            <b>No analytics, no ads, no tracking cookies.</b>
+          </p>
+        )}
         <p>
           <b>Third parties you connect to:</b>
         </p>
@@ -63,6 +76,12 @@ export default function Legal({ anchor, onBack }: { anchor: string; onBack(): vo
             </a>
             . To check a license, the app sends Lemon Squeezy your license key and a generic device label.
           </li>
+          {ANALYTICS && (
+            <li>
+              <b>{ANALYTICS}</b> receives the anonymous usage events described above, plus the page address and your
+              browser's general type, as any website visit would.
+            </li>
+          )}
         </ul>
         <p>Questions: {contact}.</p>
       </Section>
@@ -85,6 +104,11 @@ export default function Legal({ anchor, onBack }: { anchor: string; onBack(): vo
           reasonable number of your own browsers. Because the code is open, features are unlocked on trust. Please don't
           share keys. Features may change as the project evolves. If something you paid for is removed, you're entitled
           to a refund.
+        </p>
+        <p>
+          <b>Monthly and yearly plans</b> renew automatically until you cancel, which you can do at any time from the link
+          in your receipt email; Pro then stays on until the end of the period you paid for. <b>Lifetime</b> is a single
+          payment that unlocks Pro for as long as Reelsmith offers it.
         </p>
       </Section>
 

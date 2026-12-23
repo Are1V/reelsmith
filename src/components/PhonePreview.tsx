@@ -1,6 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { outputDuration, sourceToOutput, type Segment } from '../lib/cuts';
 import { cropRect, outputSize } from '../lib/geometry';
+import { drawSafeZones, type ZonePlatform } from '../lib/safeZones';
 import { drawAudiogram, drawOverlays, type Scene } from '../lib/scene';
 import type { Aspect } from '../lib/types';
 
@@ -11,22 +12,24 @@ type Props = {
   cropX: number;
   scene: Scene;
   segments: Segment[];
+  /** Platform safe-zone guides (9:16 only). Drawn in the preview, never exported. */
+  guides: ZonePlatform | null;
 };
 
 /** Live preview of the exported clip, rendered with the exact same code as the export. */
-export default function PhonePreview({ videoRef, dims, aspect, cropX, scene, segments }: Props) {
+export default function PhonePreview({ videoRef, dims, aspect, cropX, scene, segments, guides }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const { width: W, height: H } = outputSize(aspect, false);
 
   // Keep the latest props in a ref so the render loop never restarts.
-  const latest = useRef({ dims, aspect, cropX, scene, segments });
-  latest.current = { dims, aspect, cropX, scene, segments };
+  const latest = useRef({ dims, aspect, cropX, scene, segments, guides });
+  latest.current = { dims, aspect, cropX, scene, segments, guides };
 
   useEffect(() => {
     const ctx = canvas.current!.getContext('2d')!;
     let raf = 0;
     const render = () => {
-      const { dims, aspect, cropX, scene, segments } = latest.current;
+      const { dims, aspect, cropX, scene, segments, guides } = latest.current;
       const v = videoRef.current;
       const t = v?.currentTime ?? 0;
       ctx.fillStyle = '#000';
@@ -37,6 +40,7 @@ export default function PhonePreview({ videoRef, dims, aspect, cropX, scene, seg
       } else if (scene.audiogram) drawAudiogram(ctx, W, H, scene.audiogram, t);
       const total = outputDuration(segments);
       drawOverlays(ctx, W, H, scene, t, total ? sourceToOutput(segments, t) / total : 0);
+      if (guides && aspect === '9:16') drawSafeZones(ctx, W, H, guides);
       raf = requestAnimationFrame(render);
     };
     raf = requestAnimationFrame(render);
