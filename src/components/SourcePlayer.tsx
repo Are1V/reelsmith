@@ -1,3 +1,4 @@
+import { AudioLines, MoveHorizontal, Pause, Play } from 'lucide-react';
 import { useEffect, useRef, type RefObject } from 'react';
 import { ENERGY_HOP } from '../lib/audio';
 import { cropRect } from '../lib/geometry';
@@ -55,7 +56,10 @@ function Waveform({ env, time, duration, onSeek }: { env: Float32Array; time: nu
 
   return (
     <div className="w-full px-4 py-6">
-      <p className="mb-3 text-center text-xs text-muted">🎧 Audio file: it exports as an animated audiogram (preview on the right)</p>
+      <p className="mb-3 flex items-center justify-center gap-1.5 text-center text-xs text-muted">
+        <AudioLines className="h-4 w-4" aria-hidden />
+        Audio file: it exports as an animated audiogram
+      </p>
       <canvas ref={canvas} className="h-28 w-full cursor-pointer touch-none" onPointerDown={seek} onPointerMove={seek} aria-label="Waveform: click to seek" />
     </div>
   );
@@ -81,9 +85,11 @@ export default function SourcePlayer(p: Props) {
     const up = () => {
       el.removeEventListener('pointermove', move);
       el.removeEventListener('pointerup', up);
+      el.removeEventListener('pointercancel', up);
     };
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
   };
 
   return (
@@ -110,7 +116,7 @@ export default function SourcePlayer(p: Props) {
             <div
               onPointerDown={drag}
               title={canPan ? 'Drag to reframe' : undefined}
-              className={`absolute border-2 border-warm ${canPan ? 'cursor-grab active:cursor-grabbing' : 'pointer-events-none'}`}
+              className={`absolute border-2 border-warm ${canPan ? 'cursor-grab touch-none active:cursor-grabbing' : 'pointer-events-none'}`}
               style={{
                 left: `${(crop.left / p.dims!.w) * 100}%`,
                 top: `${(crop.top / p.dims!.h) * 100}%`,
@@ -120,8 +126,9 @@ export default function SourcePlayer(p: Props) {
               }}
             >
               {canPan && (
-                <span className="absolute left-1/2 top-2 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/70 px-2 py-0.5 text-[11px] text-warm">
-                  ⇆ drag to reframe
+                <span className="absolute left-1/2 top-2 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full bg-black/70 px-2 py-0.5 text-[11px] text-warm">
+                  <MoveHorizontal className="h-3 w-3" aria-hidden />
+                  Drag to reframe
                 </span>
               )}
             </div>
@@ -129,19 +136,20 @@ export default function SourcePlayer(p: Props) {
         </div>
       </div>
       <div className="flex items-center gap-3 px-3 py-2">
-        <button className="btn-ghost h-8 w-8 !p-0" onClick={p.onTogglePlay} aria-label={p.playing ? 'Pause' : 'Play'}>
-          {p.playing ? '❚❚' : '▶'}
+        <button className="btn-ghost h-9 w-9 !p-0" onClick={p.onTogglePlay} aria-label={p.playing ? 'Pause' : 'Play'}>
+          {p.playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
         </button>
         <input
           type="range"
           className="flex-1"
+          aria-label="Playhead"
           min={0}
           max={p.duration || 0}
           step={0.05}
           value={p.time}
           onChange={(e) => p.onSeek(+e.target.value)}
         />
-        <span className="w-24 text-right font-mono text-xs text-muted">
+        <span className="w-24 text-right font-mono text-xs tabular-nums text-muted">
           {formatTime(p.time)} / {formatTime(p.duration)}
         </span>
       </div>

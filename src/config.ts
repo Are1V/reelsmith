@@ -7,6 +7,10 @@ export const REPO_URL = import.meta.env.VITE_REPO_URL || 'https://github.com/Are
 export const CONTACT = import.meta.env.VITE_CONTACT_EMAIL ? `mailto:${import.meta.env.VITE_CONTACT_EMAIL}` : `${REPO_URL}/issues`;
 export const CONTACT_LABEL = import.meta.env.VITE_CONTACT_EMAIL || 'GitHub issues';
 
+/** The Android app: the latest signed APK from GitHub Releases, or a Google Play listing once there is one. */
+export const PLAY_STORE_URL = import.meta.env.VITE_PLAY_STORE_URL || '';
+export const ANDROID_APK_URL = import.meta.env.VITE_ANDROID_APK_URL || `${REPO_URL}/releases/latest/download/Reelsmith.apk`;
+
 // ── Pro plans ────────────────────────────────────────────────────────────────
 
 export type PlanId = 'monthly' | 'yearly' | 'lifetime';

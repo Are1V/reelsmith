@@ -9,7 +9,7 @@
 Free AI subtitles, animated captions and vertical clips, with no uploads, no watermark and no limits.
 Whisper runs on *your* GPU via WebGPU; video is cut and encoded locally with WebCodecs.
 
-[**▶ Open Reelsmith**](https://are1v.github.io/reelsmith/) · [Install the app](#install-it-as-an-app) · [Features](#features) · [How it works](#how-it-works) · [Run locally](#run-locally) · [Selling Pro](#selling-pro)
+[**Open Reelsmith**](https://are1v.github.io/reelsmith/) · [Android app](https://github.com/Are1V/reelsmith/releases/latest/download/Reelsmith.apk) · [iPhone](#on-your-phone-and-computer) · [Features](#features) · [Security](#security) · [Selling Pro](#selling-pro)
 
 <img src="docs/workspace.png" alt="Reelsmith editor: transcript, Hook Radar and live 9:16 preview" width="900" />
 
@@ -34,44 +34,44 @@ speech recognition and video encoding itself. Reelsmith is what that looks like.
 
 ## Features
 
-- **🎯 Hook Radar**: an explainable "virality" heatmap over your video. Every sentence is scored on vocal energy,
+- **Hook Radar**: an explainable "virality" heatmap over your video. Every sentence is scored on vocal energy,
   speaking pace and hook language (questions, numbers, curiosity words, direct address). It then assembles the
   best 15–60 s clips, weighting the opening line double, and tells you *why* each was picked. No LLM and
   no extra download, so it runs in milliseconds.
-- **🖱️ Edit by text**: drag across words in the transcript to define a clip. Click a word to seek; double-click to fix it.
+- **Edit by text**: drag across words in the transcript to define a clip. Click a word to seek; double-click to fix it.
   Fine-tune with ± nudges or the <kbd>I</kbd> / <kbd>O</kbd> keys (press <kbd>?</kbd> for all shortcuts). Full undo/redo
   (<kbd>Ctrl</kbd>+<kbd>Z</kbd>).
-- **✂️ Jump cuts**: one switch removes long pauses, another removes "um"/"uh". In ✂ mode, click any word to cut it.
+- **Jump cuts**: one switch removes long pauses, another removes "um"/"uh". In "Cut words" mode, click any word to cut it.
   The preview skips the cuts live, captions drop the removed words, and the export splices audio with short fades so
   cuts don't click.
-- **🎙️ Audiograms**: audio-only files (podcasts, voice notes) export as an animated video: gradient background,
+- **Audiograms**: audio-only files (podcasts, voice notes) export as an animated video: gradient background,
   cover art, a waveform that reacts to the voice, and captions.
-- **▤ Headline & progress bar**: the bold title (auto-suggested from the clip's hook line) and the progress bar that
+- **Headline & progress bar**: the bold title (auto-suggested from the clip's hook line) and the progress bar that
   keep viewers watching. Pro adds your logo, remembered across projects.
-- **📄 Import subtitles**: already have an `.srt`/`.vtt`? Load it instead of transcribing.
-- **📱 One-click reframe**: 9:16, 1:1, 4:5 or 16:9. Drag the crop window on the source to choose the framing.
-- **🔤 8 animated caption styles**: karaoke, highlighter, one-word pop, neon, reveal, bubble… with adjustable size,
+- **Import subtitles**: already have an `.srt`/`.vtt`? Load it instead of transcribing.
+- **One-click reframe**: 9:16, 1:1, 4:5 or 16:9. Drag the crop window on the source to choose the framing.
+- **8 animated caption styles**: karaoke, highlighter, one-word pop, neon, reveal, bubble… with adjustable size,
   position, highlight colour and caps. The preview and the export use the *same* canvas renderer, so what you see is
   exactly what you get.
-- **🌍 90+ languages + translation to English**, with correct right-to-left layout and Arabic-script shaping
+- **90+ languages + translation to English**, with correct right-to-left layout and Arabic-script shaping
   (bundled [Vazirmatn](https://github.com/rastikerdar/vazirmatn) font).
-- **⬇ Exports**: MP4 (H.264 + AAC) with burned-in captions, plus `.srt`, `.vtt` and `.txt`. On phones, a share
+- **Exports**: MP4 (H.264 + AAC) with burned-in captions, plus `.srt`, `.vtt` and `.txt`. On phones, a share
   button sends the clip straight to TikTok, Instagram and other apps.
-- **⚡ Batch export** every Hook Radar clip in one click (Pro), with cancel at any time.
-- **💾 Autosave**: transcripts and edits are saved in your browser (IndexedDB). Re-open the same video and you're
+- **Batch export** every Hook Radar clip in one click (Pro), with cancel at any time.
+- **Autosave**: transcripts and edits are saved in your browser (IndexedDB). Re-open the same video and you're
   back where you left off. Only text is stored, never the video.
-- **📴 Works offline** after the first run: a service worker caches the app, and Transcribe caches the model.
-- **📣 Post kit**: a ready-to-paste title, caption and hashtags for TikTok, Reels and Shorts, written from what was
+- **Works offline** after the first run: a service worker caches the app, and Transcribe caches the model.
+- **Post kit**: a ready-to-paste title, caption and hashtags for TikTok, Reels and Shorts, written from what was
   actually said in the clip. Hashtags are the clip's most distinctive words and phrases (TF-IDF against the rest of the
   video), so they work in any language, Persian and Arabic included. No LLM and nothing invented. Batch exports get a
   post-kit file for every clip.
-- **🛡️ Safe-zone guides**: overlays where TikTok, Reels and Shorts draw their buttons and text, with a one-click fix
+- **Safe-zone guides**: overlays where TikTok, Reels and Shorts draw their buttons and text, with a one-click fix
   when your captions would end up underneath. Preview only, never exported.
-- **📲 A real app**: installs on Windows, Mac, Linux, ChromeOS, Android, iPhone and iPad. Once installed, video files
+- **A real app**: installs on Windows, Mac, Linux, ChromeOS, Android, iPhone and iPad. Once installed, video files
   get an "Open with Reelsmith" option on the desktop, and phones can share a video from the gallery straight into the
   editor.
-- **🔒 Private**: no backend and no account. No analytics either, unless the site owner turns on a cookieless provider
-  (see [Analytics](#analytics-optional)), and even then never file names or transcripts.
+- **Private**: no backend and no account. No analytics either, unless the site owner turns on a cookieless provider
+  (see [Analytics](#analytics-optional)), and even then never file names or transcripts. See [Security](#security).
 
 <p align="center"><img src="docs/caption-styles.png" alt="All caption styles in English, Persian and Arabic" width="900" /></p>
 
@@ -109,6 +109,8 @@ speech recognition and video encoding itself. Reelsmith is what that looks like.
 | [`public/sw.js`](public/sw.js) | Offline service worker and the share target (production builds only) |
 | [`src/lib/inbox.ts`](src/lib/inbox.ts) | Files arriving from the OS: "Share → Reelsmith" and "Open with Reelsmith" |
 | [`src/lib/install.ts`](src/lib/install.ts) | The Install button (and Add to Home Screen steps on iOS) |
+| [`android/`](android/) | The Android app (Trusted Web Activity), built and signed by CI |
+| [`vite.config.ts`](vite.config.ts) | Build settings, the Content-Security-Policy and launch-screen tags |
 | [`src/config.ts`](src/config.ts) | Site settings and the Pro plans |
 | [`src/lib/pro.ts`](src/lib/pro.ts) | Optional Pro license check via Lemon Squeezy's public License API |
 | [`src/lib/analytics.ts`](src/lib/analytics.ts) | Optional cookieless usage counts (Plausible or Umami) |
@@ -127,19 +129,47 @@ speech recognition and video encoding itself. Reelsmith is what that looks like.
 
 Practical file-size limit is whatever your browser can hold in memory (usually ~2 GB).
 
-## Install it as an app
+## On your phone and computer
 
-Reelsmith is a Progressive Web App: one codebase, installable everywhere, no app store and nothing to update by hand.
-
-| Device | How | What you get |
+| Device | How to install | What you get |
 |---|---|---|
-| Windows, Mac, Linux, ChromeOS | Chrome or Edge: **Install** button in the header (or the install icon in the address bar) | Its own window and dock/taskbar icon; **Open with → Reelsmith** for video and audio files |
-| Android | Chrome: **Install app** | Home-screen icon; **Share → Reelsmith** from the gallery or camera |
-| iPhone, iPad | Safari: **Share → Add to Home Screen** | Full-screen app with its own icon |
+| **Android** | [Download Reelsmith.apk](https://github.com/Are1V/reelsmith/releases/latest/download/Reelsmith.apk) and open it (or **Install app** in Chrome) | A real app with its own icon and splash screen; **Share → Reelsmith** from the gallery or camera; **Open with → Reelsmith** for video files |
+| **iPhone, iPad** | Safari: **Share → Add to Home Screen** | Full-screen app with its own icon and launch screen; exported clips save straight to Photos through the share sheet |
+| **Windows, Mac, Linux, ChromeOS** | Chrome or Edge: **Install app** in the header, or the install icon in the address bar | Its own window; **Open with → Reelsmith** for video and audio files |
 
-Want it in the stores too? [PWABuilder](https://www.pwabuilder.com/) packages the live URL for Google Play and the
-Microsoft Store without code changes (Play needs a `/.well-known/assetlinks.json` on the domain, so use a custom domain
-or a `<user>.github.io` site for that).
+On phones the editor works like a native app: one part at a time (**Edit**, **Style**, **Export**) from a bottom tab
+bar, touch selection in the transcript (tap the first word of a clip, then the last), and the lighter speech model by
+default.
+
+### The Android app
+
+[`android/`](android/) is a [Trusted Web Activity](https://developer.chrome.com/docs/android/trusted-web-activity)
+generated with Google's [Bubblewrap](https://github.com/GoogleChromeLabs/bubblewrap): a small native app that runs the
+site full screen in Chrome, so it gets the same GPU speech recognition, video export and offline mode as the website,
+and every website update reaches the app instantly. The domain is verified through
+`https://are1v.github.io/.well-known/assetlinks.json` (served from the
+[`Are1V.github.io`](https://github.com/Are1V/Are1V.github.io) repository), which is what hides the browser bar.
+
+**Releasing:** push a tag such as `v1.1.0`. [`.github/workflows/android.yml`](.github/workflows/android.yml) builds,
+signs and verifies the app, then attaches `Reelsmith.apk` (direct install) and `Reelsmith.aab` (Google Play) to a GitHub
+Release. The website's download button always points to the latest one.
+
+**Signing key:** the upload key lives outside the repository, in `~/reelsmith-android-signing/` on the machine that
+created it, and in these encrypted repository secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
+`ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. The repository variable `ANDROID_CERT_SHA256` holds its fingerprint, and
+every build is checked against it. **Back the key up somewhere safe**: Android only installs updates signed with the
+same key.
+
+**Google Play:** create a developer account (a one-time $25), make an app with the package name
+`io.github.are1v.reelsmith`, upload `Reelsmith.aab`, and turn on Play App Signing. Play then re-signs the app with its
+own key, so add that key's SHA-256 fingerprint (Play Console → App integrity) to `assetlinks.json` next to the current
+one. Set the repository variable `VITE_PLAY_STORE_URL` to the listing, and the site shows "Get it on Google Play".
+
+### iPhone in the App Store
+
+Apple only lets apps reach iPhones through the App Store, which needs an Apple Developer membership ($99 a year) and a
+Mac with Xcode. Until then, Add to Home Screen gives a full-screen app with an icon and launch screen, no store needed.
+When you're ready, [PWABuilder](https://www.pwabuilder.com/) generates the Xcode project from the live site.
 
 ## Run locally
 
@@ -182,6 +212,21 @@ npm run store-assets   # real screenshots of the app for the install dialog, and
 
 The build is fully static, with relative paths, so it also works on Netlify or any static host. (Cloudflare Pages caps
 files at 25 MB, and the ONNX Runtime WASM file is ~27 MB.)
+
+## Security
+
+Reelsmith has no server and no accounts, so the main risks are the code that runs in your browser and the supply chain
+that builds it. In short (details in [SECURITY.md](SECURITY.md)):
+
+- A strict **Content-Security-Policy**: only the site's own scripts (and WebAssembly) run, and the page can only talk to
+  Hugging Face (to download the speech model) and Lemon Squeezy (license checks). The browser tests fail on any violation.
+- **No third-party code at runtime**: the speech engine (ONNX Runtime) is bundled and served by the site, not a CDN.
+- **Supply chain**: GitHub Actions pinned to commit SHAs, `npm audit` gating every deploy, Dependabot updates, and
+  Gradle wrapper validation for the Android build.
+- **Android signing** keys only ever exist in encrypted CI secrets and your backup, and each build is checked against the
+  published fingerprint.
+
+Report vulnerabilities privately through [GitHub security advisories](https://github.com/Are1V/reelsmith/security/advisories/new).
 
 ## Selling Pro
 
@@ -237,6 +282,8 @@ file names, transcripts or anything typed. The privacy page updates itself to sa
 - [x] Safe-zone guides for TikTok, Reels and Shorts
 - [x] Installable app: "Open with" on desktop, "Share to" on Android
 - [x] Monthly, yearly and lifetime Pro plans
+- [x] Android app (signed APK, Play-ready bundle) and an iPhone home-screen app
+- [ ] Google Play and App Store listings
 - [ ] Face-tracking auto-reframe (MediaPipe)
 - [ ] Multilingual subtitle translation (beyond → English)
 - [ ] Optional in-browser LLM (WebLLM) to title clips and write hooks

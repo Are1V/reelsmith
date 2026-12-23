@@ -53,11 +53,11 @@ export default function HeroDemo() {
       // Moving gradient "footage".
       const g = ctx.createLinearGradient(0, 0, W, H);
       const drift = reduced ? 0 : Math.sin(now / 1800) * 25;
-      g.addColorStop(0, `hsl(${s.hue + drift} 55% 32%)`);
-      g.addColorStop(1, `hsl(${s.hue + 60 - drift} 60% 12%)`);
+      g.addColorStop(0, `hsl(${s.hue + drift} 32% 30%)`);
+      g.addColorStop(1, `hsl(${s.hue + 60 - drift} 36% 10%)`);
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, W, H);
-      ctx.globalAlpha = 0.18;
+      ctx.globalAlpha = 0.1;
       for (let i = 0; i < 3; i++) {
         const x = W / 2 + Math.sin(now / (1400 + i * 500) + i) * 160;
         const y = H * 0.38 + Math.cos(now / (1700 + i * 300) + i) * 140;
@@ -80,17 +80,16 @@ export default function HeroDemo() {
 
   const s = SCENES[scene];
   return (
-    <div className="relative mx-auto w-[250px] sm:w-[280px]">
-      <div className="absolute -inset-10 -z-10 rounded-full bg-hot/25 blur-3xl" />
-      <div className="rounded-[38px] border-[7px] border-[#2b2b36] bg-black shadow-2xl shadow-black/60">
-        <canvas ref={canvas} width={540} height={960} className="block h-auto w-full rounded-[31px]" aria-label="Animated caption demo" />
+    <figure className="mx-auto w-[240px] sm:w-[272px]">
+      <div className="rounded-[40px] border border-line-strong bg-[#0e0e10] p-2 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)]">
+        <canvas ref={canvas} width={540} height={960} className="block h-auto w-full rounded-[32px]" aria-label="Captions rendered live by Reelsmith" />
       </div>
-      <div className="absolute -right-6 top-10 rotate-3 rounded-xl border border-line bg-panel/95 px-3 py-2 text-xs shadow-xl backdrop-blur sm:-right-16">
-        <span className="text-muted">Style</span> <b>{STYLES.find((x) => x.id === s.style)!.name}</b>
-      </div>
-      <div className="absolute -left-6 bottom-24 -rotate-3 rounded-xl border border-line bg-panel/95 px-3 py-2 text-xs shadow-xl backdrop-blur sm:-left-16">
-        <span className="text-muted">Language</span> <b>{s.lang}</b>
-      </div>
-    </div>
+      <figcaption className="mt-4 flex items-center justify-center gap-2 text-xs text-muted">
+        <span className="rounded-md border border-line bg-panel px-2 py-1">{STYLES.find((x) => x.id === s.style)!.name}</span>
+        <span className="rounded-md border border-line bg-panel px-2 py-1" dir="auto">
+          {s.lang}
+        </span>
+      </figcaption>
+    </figure>
   );
 }

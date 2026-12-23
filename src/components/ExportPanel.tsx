@@ -1,5 +1,7 @@
+import { Crosshair, Download, Layers, Minus, Play, Plus, Share2, X } from 'lucide-react';
 import { formatTime } from '../lib/subtitles';
 import type { Clip } from '../lib/types';
+import { ProBadge as Pro } from './ui';
 
 type Props = {
   isPro: boolean;
@@ -29,21 +31,22 @@ type Props = {
   onUpgrade(feature: string): void;
 };
 
-const Pro = () => <span className="rounded bg-warm/15 px-1 text-[9px] font-bold text-warm">PRO</span>;
-
 function Nudge({ label, onMinus, onPlus, onHere, value }: { label: string; value: number; onMinus(): void; onPlus(): void; onHere(): void }) {
   return (
     <div className="flex items-center gap-1">
-      <span className="w-9 text-[11px] text-muted">{label}</span>
-      <button className="h-7 w-7 rounded-md bg-line text-xs hover:bg-muted/30" onClick={onMinus} aria-label={`${label} earlier`}>
-        −
+      <span className="w-10 text-xs text-muted">{label}</span>
+      <button className="btn-ghost h-8 w-8 !p-0" onClick={onMinus} aria-label={`${label} earlier`}>
+        <Minus className="h-3.5 w-3.5" />
       </button>
-      <span className="w-14 text-center font-mono text-xs">{formatTime(value)}.{Math.floor((value % 1) * 10)}</span>
-      <button className="h-7 w-7 rounded-md bg-line text-xs hover:bg-muted/30" onClick={onPlus} aria-label={`${label} later`}>
-        +
+      <span className="w-16 text-center font-mono text-xs tabular-nums">
+        {formatTime(value)}.{Math.floor((value % 1) * 10)}
+      </span>
+      <button className="btn-ghost h-8 w-8 !p-0" onClick={onPlus} aria-label={`${label} later`}>
+        <Plus className="h-3.5 w-3.5" />
       </button>
-      <button className="ml-1 h-7 rounded-md bg-line px-2 text-[10px] text-muted hover:bg-muted/30" onClick={onHere} title={`Set ${label.toLowerCase()} at playhead`}>
-        ⌖ here
+      <button className="btn-ghost ml-1 h-8 !px-2 text-xs" onClick={onHere} title={`Set the ${label.toLowerCase()} at the playhead`}>
+        <Crosshair className="h-3.5 w-3.5" aria-hidden />
+        Here
       </button>
     </div>
   );
@@ -64,8 +67,8 @@ export default function ExportPanel(p: Props) {
     <div className="card p-4">
       <div className="flex items-center justify-between">
         <span className="label">Export</span>
-        <span className="text-[10px] text-muted">
-          <kbd className="rounded bg-line px-1">I</kbd> / <kbd className="rounded bg-line px-1">O</kbd> set in / out
+        <span className="hidden text-[11px] text-muted lg:inline">
+          <kbd className="rounded bg-line px-1">I</kbd> / <kbd className="rounded bg-line px-1">O</kbd> set in and out
         </span>
       </div>
 
@@ -75,15 +78,16 @@ export default function ExportPanel(p: Props) {
             <div className="mb-2 flex items-center justify-between">
               <span className="text-sm font-semibold">
                 Clip · <span className="font-mono">{len.toFixed(1)}s</span>
-                {cut && <span className="font-mono text-green-300"> → {p.outDuration.toFixed(1)}s ✂</span>}
+                {cut && <span className="font-mono text-emerald-300"> → {p.outDuration.toFixed(1)}s after cuts</span>}
                 {p.outDuration > 90 && <span className="ml-2 text-[10px] text-warm">long for Shorts (≤60s)</span>}
               </span>
-              <div className="flex gap-2">
-                <button className="text-xs text-white underline-offset-2 hover:underline" onClick={p.onPreview}>
-                  ▶ preview
+              <div className="flex gap-1">
+                <button className="btn-quiet h-7 !px-2 text-xs" onClick={p.onPreview}>
+                  <Play className="h-3.5 w-3.5" aria-hidden />
+                  Preview
                 </button>
-                <button className="text-xs text-muted underline-offset-2 hover:underline" onClick={() => p.onClip(null)}>
-                  clear
+                <button className="btn-quiet h-7 !px-2 text-xs" onClick={() => p.onClip(null)} aria-label="Clear the clip">
+                  <X className="h-3.5 w-3.5" aria-hidden />
                 </button>
               </div>
             </div>
@@ -95,15 +99,15 @@ export default function ExportPanel(p: Props) {
         ) : (
           <p className="text-sm text-muted">
             Exporting the <b className="text-white">whole {p.audioOnly ? 'file as an audiogram' : 'video'}</b>
-            {cut && <span className="text-green-300"> ({p.outDuration.toFixed(1)}s after cuts)</span>}. To make a clip, drag across transcript words, pick a Hook Radar moment, or press <kbd className="rounded bg-line px-1">I</kbd> and <kbd className="rounded bg-line px-1">O</kbd> while playing.
+            {cut && <span className="text-emerald-300"> ({p.outDuration.toFixed(1)}s after cuts)</span>}. To make a clip, select words in the transcript, pick a Hook Radar moment, or set a start and end while playing.
           </p>
         )}
       </div>
 
       <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm">
-        <input type="checkbox" checked={p.hd && p.isPro} onChange={(e) => (p.isPro ? p.onHd(e.target.checked) : p.onUpgrade('1080p'))} />
+        <input type="checkbox" className="h-4 w-4" checked={p.hd && p.isPro} onChange={(e) => (p.isPro ? p.onHd(e.target.checked) : p.onUpgrade('1080p'))} />
         1080p {!p.isPro && <Pro />}
-        <span className="text-xs text-muted">· free: 720p, never a watermark</span>
+        <span className="text-xs text-muted">Free exports are 720p, never watermarked</span>
       </label>
 
       {p.exporting ? (
@@ -113,26 +117,29 @@ export default function ExportPanel(p: Props) {
             <span className="font-mono">{Math.round(p.exporting.pct * 100)}%</span>
           </div>
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-panel-2">
-            <div className="grad-bg h-full transition-[width] duration-200" style={{ width: `${p.exporting.pct * 100}%` }} />
+            <div className="h-full bg-hot transition-[width] duration-200" style={{ width: `${p.exporting.pct * 100}%` }} />
           </div>
-          <button className="mt-2 text-xs text-muted underline" onClick={p.onCancel}>
+          <button className="btn-quiet mt-2 h-7 !px-2 text-xs" onClick={p.onCancel}>
             Cancel
           </button>
         </div>
       ) : (
         <div className="mt-3 space-y-2">
-          <button className="btn-primary h-11 w-full text-base" disabled={!p.canExport} onClick={p.onExport}>
-            ⬇ Export {p.audioOnly ? 'audiogram' : c ? 'clip' : 'video'}
-            <span className="ml-1 font-mono text-sm opacity-70">· {p.outDuration.toFixed(1)}s</span>
+          <button className="btn-primary btn-lg w-full" disabled={!p.canExport} onClick={p.onExport}>
+            <Download className="h-4 w-4" aria-hidden />
+            Export {p.audioOnly ? 'audiogram' : c ? 'clip' : 'video'}
+            <span className="font-mono text-sm font-normal opacity-70">{p.outDuration.toFixed(1)}s</span>
           </button>
           {p.shareable && (
-            <button className="btn-ghost w-full" onClick={p.onShare}>
-              📤 Share to TikTok, Instagram…
+            <button className="btn-ghost btn-lg w-full" onClick={p.onShare}>
+              <Share2 className="h-4 w-4" aria-hidden />
+              Save or share the clip
             </button>
           )}
           {p.suggestionCount > 1 && (
             <button className="btn-ghost w-full" disabled={!p.canExport} onClick={() => (p.isPro ? p.onBatch() : p.onUpgrade('batch-export'))}>
-              ⚡ Export all {p.suggestionCount} Hook Radar clips {!p.isPro && <Pro />}
+              <Layers className="h-4 w-4" aria-hidden />
+              Export all {p.suggestionCount} Hook Radar clips {!p.isPro && <Pro />}
             </button>
           )}
           {p.exportBlocked && <p className="text-xs text-warm">{p.exportBlocked}</p>}
@@ -140,7 +147,7 @@ export default function ExportPanel(p: Props) {
       )}
 
       <div className="mt-4 border-t border-line pt-3">
-        <span className="label">Subtitle files</span>
+        <span className="text-xs font-medium text-muted">Subtitle files</span>
         <div className="mt-2 grid grid-cols-3 gap-1.5">
           {(['srt', 'vtt', 'txt'] as const).map((k) => (
             <button key={k} className="btn-ghost !px-2" disabled={!p.hasWords} onClick={() => p.onSubtitles(k)}>

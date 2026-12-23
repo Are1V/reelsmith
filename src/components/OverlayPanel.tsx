@@ -1,6 +1,8 @@
+import { ArrowDownRight, ArrowUpLeft, ArrowUpRight, Image, ImagePlus, PanelBottom, Type, X } from 'lucide-react';
 import { useRef } from 'react';
 import { loadImage } from '../lib/brand';
 import { PALETTES, type LogoOptions, type TitleOptions } from '../lib/scene';
+import { ProBadge as Pro } from './ui';
 
 type Props = {
   isPro: boolean;
@@ -22,15 +24,13 @@ type Props = {
   onError(msg: string): void;
 };
 
-const Pro = () => <span className="rounded bg-warm/15 px-1 text-[9px] font-bold text-warm">PRO</span>;
-
 function Toggle({ on, onClick, children }: { on: boolean; onClick(): void; children: React.ReactNode }) {
   return (
     <button
       role="switch"
       aria-checked={on}
       onClick={onClick}
-      className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${on ? 'border-hot bg-hot/15' : 'border-line bg-panel-2 text-muted'}`}
+      className={`flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors ${on ? 'border-hot bg-hot/[0.08] text-white' : 'border-line bg-panel-2 text-muted hover:text-white'}`}
     >
       {children}
     </button>
@@ -59,16 +59,13 @@ export default function OverlayPanel(p: Props) {
       <div className="mt-3 space-y-2">
         <div className="flex items-center gap-2">
           <Toggle on={p.titleOn} onClick={() => p.onTitleOn(!p.titleOn)}>
-            ▤ Headline
+            <Type className="h-4 w-4" aria-hidden />
+            Headline
           </Toggle>
           {p.titleOn && (
-            <div className="ml-auto flex rounded-lg border border-line bg-panel-2 p-0.5 text-[11px]">
+            <div className="segmented ml-auto" role="radiogroup" aria-label="Headline style">
               {(['box', 'plain'] as const).map((s) => (
-                <button
-                  key={s}
-                  onClick={() => p.onTitle({ ...p.title, style: s })}
-                  className={`rounded-md px-2 py-0.5 ${p.title.style === s ? 'bg-line text-white' : 'text-muted'}`}
-                >
+                <button key={s} role="radio" aria-checked={p.title.style === s} onClick={() => p.onTitle({ ...p.title, style: s })} className="seg">
                   {s === 'box' ? 'White box' : 'Outline'}
                 </button>
               ))}
@@ -88,7 +85,7 @@ export default function OverlayPanel(p: Props) {
             />
             {p.suggestedTitle && p.suggestedTitle !== p.title.text && (
               <button className="text-left text-[11px] text-muted hover:text-white" onClick={() => p.onTitle({ ...p.title, text: p.suggestedTitle! })}>
-                ✨ Use the hook line: <span className="text-white/80">“{p.suggestedTitle}”</span>
+                Use the hook line: <span className="text-zinc-200">“{p.suggestedTitle}”</span>
               </button>
             )}
           </div>
@@ -97,34 +94,33 @@ export default function OverlayPanel(p: Props) {
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <Toggle on={p.progressOn} onClick={() => p.onProgressOn(!p.progressOn)}>
-          ▬ Progress bar
+          <PanelBottom className="h-4 w-4" aria-hidden />
+          Progress bar
         </Toggle>
         {p.logo ? (
           <>
             <Toggle on onClick={() => p.onLogo(null)}>
-              ✕ Remove logo
+              <X className="h-4 w-4" aria-hidden />
+              Remove logo
             </Toggle>
-            <div className="flex rounded-lg border border-line bg-panel-2 p-0.5 text-[11px]" aria-label="Logo position">
+            <div className="segmented" role="radiogroup" aria-label="Logo position">
               {(
                 [
-                  ['tl', '↖'],
-                  ['tr', '↗'],
-                  ['br', '↘'],
+                  ['tl', ArrowUpLeft, 'Top left'],
+                  ['tr', ArrowUpRight, 'Top right'],
+                  ['br', ArrowDownRight, 'Bottom right'],
                 ] as const
-              ).map(([c, icon]) => (
-                <button
-                  key={c}
-                  onClick={() => p.onLogo({ ...p.logo!, corner: c })}
-                  className={`rounded-md px-2 py-0.5 ${p.logo!.corner === c ? 'bg-line text-white' : 'text-muted'}`}
-                >
-                  {icon}
+              ).map(([c, Icon, name]) => (
+                <button key={c} role="radio" aria-checked={p.logo!.corner === c} aria-label={name} onClick={() => p.onLogo({ ...p.logo!, corner: c })} className="seg">
+                  <Icon className="h-3.5 w-3.5" aria-hidden />
                 </button>
               ))}
             </div>
           </>
         ) : (
           <Toggle on={false} onClick={() => (p.isPro ? logoInput.current?.click() : p.onUpgrade('logo'))}>
-            ◎ Add your logo {!p.isPro && <Pro />}
+            <ImagePlus className="h-4 w-4" aria-hidden />
+            Add your logo {!p.isPro && <Pro />}
           </Toggle>
         )}
         <input
@@ -155,12 +151,14 @@ export default function OverlayPanel(p: Props) {
             ))}
             <div className="ml-auto">
               {p.audiogram.cover ? (
-                <button className="btn-ghost h-7 !px-2 text-xs" onClick={() => p.onCover(null)}>
-                  ✕ Cover
+                <button className="btn-ghost h-8 !px-2.5 text-xs" onClick={() => p.onCover(null)}>
+                  <X className="h-3.5 w-3.5" aria-hidden />
+                  Remove cover
                 </button>
               ) : (
-                <button className="btn-ghost h-7 !px-2 text-xs" onClick={() => coverInput.current?.click()}>
-                  🖼 Cover image
+                <button className="btn-ghost h-8 !px-2.5 text-xs" onClick={() => coverInput.current?.click()}>
+                  <Image className="h-3.5 w-3.5" aria-hidden />
+                  Cover image
                 </button>
               )}
             </div>

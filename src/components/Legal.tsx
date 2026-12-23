@@ -1,3 +1,4 @@
+import { ArrowLeft } from 'lucide-react';
 import { useEffect } from 'react';
 import { CONTACT, CONTACT_LABEL, REPO_URL } from '../config';
 import { ANALYTICS } from '../lib/analytics';
@@ -6,8 +7,8 @@ const UPDATED = 'December 2026';
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
-    <section id={id} className="card scroll-mt-24 space-y-3 p-6 text-sm leading-relaxed text-white/85">
-      <h2 className="font-display text-3xl tracking-wide text-white">{title}</h2>
+    <section id={id} className="card scroll-mt-24 space-y-3 p-6 text-sm leading-relaxed text-zinc-300 sm:p-8">
+      <h2 className="text-2xl font-semibold tracking-tight text-white">{title}</h2>
       {children}
     </section>
   );
@@ -26,13 +27,14 @@ export default function Legal({ anchor, onBack }: { anchor: string; onBack(): vo
   );
 
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 py-10">
+    <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-safe py-10 pb-safe">
       <button className="btn-ghost" onClick={onBack}>
-        ← Back to Reelsmith
+        <ArrowLeft className="h-4 w-4" aria-hidden />
+        Back to Reelsmith
       </button>
-      <p className="text-xs text-muted">Last updated {UPDATED}</p>
+      <p className="hint">Last updated {UPDATED}</p>
 
-      <Section id="privacy" title="PRIVACY">
+      <Section id="privacy" title="Privacy">
         <p>
           <b>Short version: your videos never leave your device.</b> Reelsmith is a static website. Transcription, editing and
           video export all happen inside your browser. There is no Reelsmith server that receives your files.
@@ -86,7 +88,7 @@ export default function Legal({ anchor, onBack }: { anchor: string; onBack(): vo
         <p>Questions: {contact}.</p>
       </Section>
 
-      <Section id="terms" title="TERMS">
+      <Section id="terms" title="Terms">
         <p>
           Reelsmith is open-source software under the{' '}
           <a className="underline" href={`${REPO_URL}/blob/main/LICENSE`} target="_blank" rel="noreferrer">
@@ -112,7 +114,7 @@ export default function Legal({ anchor, onBack }: { anchor: string; onBack(): vo
         </p>
       </Section>
 
-      <Section id="refunds" title="REFUNDS">
+      <Section id="refunds" title="Refunds">
         <p>
           If Pro isn't for you, ask for a refund within <b>14 days</b> of purchase and you'll get your money back, no questions
           asked. Reply to your Lemon Squeezy receipt email or contact {contact}. Refunds go back to your original payment

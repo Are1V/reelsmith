@@ -1,4 +1,6 @@
+import { CaseUpper, FaceSlightlySmiling } from 'lucide-react';
 import { HIGHLIGHT_COLORS, STYLES, type CaptionTweaks } from '../lib/captions';
+import { ProBadge as Pro, Switch } from './ui';
 
 type Props = {
   isPro: boolean;
@@ -16,8 +18,6 @@ type Props = {
   onUpgrade(feature: string): void;
 };
 
-const Pro = () => <span className="rounded bg-warm/15 px-1 text-[9px] font-bold text-warm">PRO</span>;
-
 export default function StylePanel(p: Props) {
   const current = STYLES.find((s) => s.id === p.styleId)!;
   const upper = p.tweaks.upper ?? current.upper;
@@ -28,14 +28,7 @@ export default function StylePanel(p: Props) {
         <span className="label">Captions</span>
         <label className="flex cursor-pointer items-center gap-2 text-xs text-muted">
           Burn into video
-          <button
-            role="switch"
-            aria-checked={p.captionsOn}
-            onClick={() => p.onCaptionsOn(!p.captionsOn)}
-            className={`relative h-5 w-9 rounded-full transition ${p.captionsOn ? 'grad-bg' : 'bg-line'}`}
-          >
-            <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${p.captionsOn ? 'left-[18px]' : 'left-0.5'}`} />
-          </button>
+          <Switch on={p.captionsOn} onClick={() => p.onCaptionsOn(!p.captionsOn)} />
         </label>
       </div>
 
@@ -47,8 +40,9 @@ export default function StylePanel(p: Props) {
             <button
               key={s.id}
               onClick={() => (locked ? p.onUpgrade('caption-style') : p.onStyle(s.id))}
-              className={`relative flex h-11 items-center justify-center truncate rounded-lg border px-2 text-sm transition ${
-                selected ? 'border-hot bg-hot/15 ring-1 ring-hot/40' : 'border-line bg-panel-2 hover:border-muted/50'
+              aria-pressed={selected}
+              className={`relative flex h-11 items-center justify-center truncate rounded-lg border px-2 text-sm transition-colors ${
+                selected ? 'border-hot bg-hot/[0.08]' : 'border-line bg-panel-2 hover:border-line-strong'
               }`}
               style={{
                 fontFamily: s.font,
@@ -87,7 +81,7 @@ export default function StylePanel(p: Props) {
           <div className="flex items-center gap-1.5">
             <button
               onClick={() => p.onTweaks({ ...p.tweaks, color: null })}
-              className={`h-7 rounded-full border px-2 text-[10px] ${p.tweaks.color === null ? 'border-hot text-white' : 'border-line text-muted'}`}
+              className={`h-7 rounded-full border px-2.5 text-[11px] ${p.tweaks.color === null ? 'border-hot text-white' : 'border-line text-muted'}`}
             >
               Auto
             </button>
@@ -106,15 +100,21 @@ export default function StylePanel(p: Props) {
         <div className="flex flex-wrap gap-2">
           <button
             onClick={() => p.onTweaks({ ...p.tweaks, upper: !upper })}
-            className={`rounded-lg border px-2.5 py-1 text-xs font-semibold ${upper ? 'border-hot bg-hot/15' : 'border-line bg-panel-2 text-muted'}`}
+            role="switch"
+            aria-checked={upper}
+            className={`flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors ${upper ? 'border-hot bg-hot/[0.08] text-white' : 'border-line bg-panel-2 text-muted hover:text-white'}`}
           >
-            AA&nbsp;ALL CAPS
+            <CaseUpper className="h-4 w-4" aria-hidden />
+            All caps
           </button>
           <button
             onClick={() => (p.isPro ? p.onEmoji(!p.emoji) : p.onUpgrade('auto-emoji'))}
-            className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold ${p.emoji ? 'border-hot bg-hot/15' : 'border-line bg-panel-2 text-muted'}`}
+            role="switch"
+            aria-checked={p.emoji}
+            className={`flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors ${p.emoji ? 'border-hot bg-hot/[0.08] text-white' : 'border-line bg-panel-2 text-muted hover:text-white'}`}
           >
-            🔥 Auto-emoji {!p.isPro && <Pro />}
+            <FaceSlightlySmiling className="h-4 w-4" aria-hidden />
+            Auto-emoji {!p.isPro && <Pro />}
           </button>
         </div>
       </div>

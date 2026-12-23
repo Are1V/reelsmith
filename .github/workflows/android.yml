@@ -1,0 +1,108 @@
+name: Android app
+
+# A tag like v1.2.0 builds the signed Android app and publishes it as a GitHub Release:
+# Reelsmith.apk to install directly, Reelsmith.aab to upload to Google Play.
+# Pull requests that touch the app build it unsigned, to catch mistakes early.
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # publishes the release
+    env:
+      # Secrets can't be tested in `if:`, so this says whether the signing key is available.
+      SIGNED: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && github.event_name != 'pull_request' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The Gradle wrapper is a binary in the repository: check it is the genuine one.
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Version from the tag
+        id: version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then v="${GITHUB_REF_NAME#v}"; else v="0.0.${GITHUB_RUN_NUMBER}"; fi
+          if ! [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "::error::Tags must look like v1.2.3, got $GITHUB_REF_NAME"; exit 1; fi
+          IFS=. read -r major minor patch <<< "$v"
+          # Every release needs a higher versionCode than the last: 1.2.3 -> 10203.
+          echo "name=$v" >> "$GITHUB_OUTPUT"
+          echo "code=$(( major * 10000 + minor * 100 + patch ))" >> "$GITHUB_OUTPUT"
+
+      - name: Signing key
+        if: env.SIGNED == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.p12"
+
+      - name: Build
+        working-directory: android
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+          ANDROID_KEYSTORE_FILE: ${{ env.SIGNED == 'true' && format('{0}/upload.p12', runner.temp) || '' }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon --stacktrace assembleRelease bundleRelease
+
+      - name: Check the signature
+        if: env.SIGNED == 'true'
+        env:
+          EXPECTED: ${{ vars.ANDROID_CERT_SHA256 }}
+        run: |
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" verify --verbose --print-certs "$apk" | tee signature.txt
+          "$tools/aapt2" dump badging "$apk" | head -3
+          want=$(echo "$EXPECTED" | tr -d ':' | tr 'A-F' 'a-f')
+          got=$(grep -m1 'certificate SHA-256 digest' signature.txt | awk '{print $NF}')
+          # The website's assetlinks.json trusts exactly this key; any other key would break the app.
+          if [ -z "$want" ] || [ "$got" != "$want" ]; then echo "::error::Signed with $got, expected $want"; exit 1; fi
+
+      - name: Collect
+        run: |
+          mkdir -p out
+          if [ "$SIGNED" = "true" ]; then
+            cp android/app/build/outputs/apk/release/app-release.apk out/Reelsmith.apk
+            cp android/app/build/outputs/bundle/release/app-release.aab out/Reelsmith.aab
+          else
+            cp android/app/build/outputs/apk/release/app-release-unsigned.apk out/Reelsmith-unsigned.apk
+          fi
+          ls -la out
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reelsmith-android-${{ steps.version.outputs.name }}
+          path: out
+
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/v') && env.SIGNED == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cat > notes.md <<'NOTES'
+          **Android:** download `Reelsmith.apk` on your phone and open it. Android may ask you to allow installs from your browser first.
+          Reelsmith runs in Chrome, which almost every Android phone has.
+
+          **iPhone and iPad:** open https://are1v.github.io/reelsmith/ in Safari, tap Share, then Add to Home Screen.
+
+          **Google Play:** `Reelsmith.aab` is the bundle to upload in the Play Console.
+          NOTES
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" out/Reelsmith.apk out/Reelsmith.aab --clobber
+          else
+            gh release create "$TAG" out/Reelsmith.apk out/Reelsmith.aab --title "Reelsmith $TAG" --notes-file notes.md
+          fi

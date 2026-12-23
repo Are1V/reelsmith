@@ -1,3 +1,4 @@
+import { Redo2, Search, Undo2 } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { isRemoved, type CutOptions } from '../lib/cuts';
 import { formatTime } from '../lib/subtitles';
@@ -51,8 +52,9 @@ const Paragraph = memo(function Paragraph(p: {
   cutOpts: CutOptions;
   query: string;
   editing: number;
-  onDown(i: number): void;
+  onDown(i: number, pointerType: string): void;
   onEnter(i: number): void;
+  onTap(i: number): void;
   onDouble(i: number): void;
   onCommit(i: number, text: string | null): void;
 }) {
@@ -82,10 +84,11 @@ const Paragraph = memo(function Paragraph(p: {
       <span
         key={i}
         data-i={i}
-        onPointerDown={() => p.onDown(i)}
+        onPointerDown={(e) => p.onDown(i, e.pointerType)}
         onPointerEnter={() => p.onEnter(i)}
+        onClick={() => p.onTap(i)}
         onDoubleClick={() => p.mode === 'select' && p.onDouble(i)}
-        title={gone ? (w.cut ? 'Cut (click in ✂ mode to restore)' : 'Filler word: removed') : undefined}
+        title={gone ? (w.cut ? 'Cut. Use “Cut words” mode to bring it back' : 'Filler word: removed') : undefined}
         className={`cursor-pointer rounded px-[2px] py-[1px] transition-colors ${
           i === p.active
             ? 'bg-warm text-black'
@@ -105,7 +108,7 @@ const Paragraph = memo(function Paragraph(p: {
   }
   return (
     <p className="mb-4 leading-8" dir="auto">
-      <span className="mr-2 select-none font-mono text-[11px] text-muted">{formatTime(p.words[p.para.from].start)}</span>
+      <span className="mr-2 select-none font-mono text-[11px] tabular-nums text-subtle">{formatTime(p.words[p.para.from].start)}</span>
       {items}
     </p>
   );
@@ -119,14 +122,19 @@ export default function Transcript({ words, activeIdx, playing, clip, cutOpts, c
   const [editing, setEditing] = useState(-1);
   const [query, setQuery] = useState('');
   const [mode, setMode] = useState<Mode>('select');
+  // Touch screens: the first tapped word of a clip, waiting for the last one.
+  const [anchor, setAnchor] = useState<number | null>(null);
+  const coarse = useMemo(() => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, []);
   const q = query.trim().toLowerCase();
 
-  // Selection shown: live drag, otherwise the current clip.
+  // Selection shown: live drag, a tapped first word, otherwise the current clip.
   let selFrom = -1;
   let selTo = -1;
   if (dragFrom.current !== null && dragTo !== null) {
     selFrom = Math.min(dragFrom.current, dragTo);
     selTo = Math.max(dragFrom.current, dragTo);
+  } else if (anchor !== null && mode === 'select' && anchor < words.length) {
+    selFrom = selTo = anchor;
   } else if (clip && mode === 'select') {
     selFrom = words.findIndex((w) => w.end > clip.start + 0.1);
     for (let i = words.length - 1; i >= 0; i--)
@@ -151,8 +159,17 @@ export default function Transcript({ words, activeIdx, playing, clip, cutOpts, c
         onSelect({ start: Math.max(0, words[a].start - 0.15), end: words[b].end + 0.3 });
       }
     };
+    // A cancelled pointer (the browser took over to scroll) ends the drag without changing anything.
+    const cancel = () => {
+      dragFrom.current = null;
+      setDragTo(null);
+    };
     window.addEventListener('pointerup', up);
-    return () => window.removeEventListener('pointerup', up);
+    window.addEventListener('pointercancel', cancel);
+    return () => {
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', cancel);
+    };
   }, [dragTo, words, mode, onSeek, onSelect, onCut]);
 
   // Follow the playhead while playing.
@@ -164,9 +181,31 @@ export default function Transcript({ words, activeIdx, playing, clip, cutOpts, c
   // Stable handlers so memoised paragraphs only re-render when their own words change state.
   const editRef = useRef(onEdit);
   editRef.current = onEdit;
-  const onDown = useCallback((i: number) => {
+  const touch = useRef(false);
+  const latest = useRef({ mode, words, anchor, onSeek, onSelect, onCut });
+  latest.current = { mode, words, anchor, onSeek, onSelect, onCut };
+
+  const onDown = useCallback((i: number, pointerType: string) => {
+    touch.current = pointerType === 'touch';
+    // A finger scrolls the transcript, so touch works by taps (handled on click) instead of drags.
+    if (touch.current) return;
     dragFrom.current = i;
     setDragTo(i);
+  }, []);
+  /** Touch: tap the first word of a clip, then the last. Tapping the first word again cancels. */
+  const onTap = useCallback((i: number) => {
+    if (!touch.current) return;
+    const { mode, words, anchor, onSeek, onSelect, onCut } = latest.current;
+    if (mode === 'cut') return onCut(i, i);
+    if (anchor === null || anchor === i || anchor >= words.length) {
+      setAnchor(anchor === i ? null : i);
+      onSeek(words[i].start);
+      return;
+    }
+    setAnchor(null);
+    const a = Math.min(anchor, i);
+    const b = Math.max(anchor, i);
+    onSelect({ start: Math.max(0, words[a].start - 0.15), end: words[b].end + 0.3 });
   }, []);
   const onEnter = useCallback((i: number) => {
     if (dragFrom.current !== null) setDragTo(i);
@@ -186,48 +225,60 @@ export default function Transcript({ words, activeIdx, playing, clip, cutOpts, c
   return (
     <div className="card flex min-h-0 flex-col">
       <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
-        <span className="label">Transcript</span>
-        <div className="flex rounded-lg border border-line bg-panel-2 p-0.5 text-xs" role="radiogroup" aria-label="Transcript mode">
+        <span className="label mr-1">Transcript</span>
+        <div className="segmented" role="radiogroup" aria-label="Transcript mode">
           {(
             [
-              ['select', '▭ Select clip'],
-              ['cut', '✂ Cut words'],
+              ['select', 'Select clip'],
+              ['cut', 'Cut words'],
             ] as const
           ).map(([m, label]) => (
             <button
               key={m}
               role="radio"
               aria-checked={mode === m}
-              onClick={() => setMode(m)}
-              className={`rounded-md px-2 py-1 font-medium transition ${mode === m ? (m === 'cut' ? 'bg-red-500/80 text-white' : 'bg-line text-white') : 'text-muted hover:text-white'}`}
+              onClick={() => {
+                setMode(m);
+                setAnchor(null);
+              }}
+              className={`seg ${m === 'cut' && mode === m ? '!bg-red-500/80' : ''}`}
             >
               {label}
             </button>
           ))}
         </div>
-        <div className="flex gap-0.5">
-          <button className="btn-ghost h-7 !px-2 text-xs" disabled={!canUndo} onClick={onUndo} title="Undo (Ctrl+Z)" aria-label="Undo">
-            ↶
+        <div className="flex gap-1">
+          <button className="btn-ghost h-8 w-8 !p-0" disabled={!canUndo} onClick={onUndo} title="Undo (Ctrl+Z)" aria-label="Undo">
+            <Undo2 className="h-4 w-4" />
           </button>
-          <button className="btn-ghost h-7 !px-2 text-xs" disabled={!canRedo} onClick={onRedo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo">
-            ↷
+          <button className="btn-ghost h-8 w-8 !p-0" disabled={!canRedo} onClick={onRedo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo">
+            <Redo2 className="h-4 w-4" />
           </button>
         </div>
-        <div className="ml-auto flex items-center gap-1">
+        <div className="relative ml-auto flex items-center gap-1.5">
+          <Search className="pointer-events-none absolute left-2.5 h-4 w-4 text-subtle" aria-hidden />
           <input
-            className="select w-32"
-            placeholder="Search…"
+            className="select w-36 !pl-8"
+            type="search"
+            placeholder="Search"
+            aria-label="Search the transcript"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && jump()}
           />
-          {q && <span className="text-xs text-muted">{matches}</span>}
+          {q && <span className="text-xs tabular-nums text-muted">{matches}</span>}
         </div>
       </div>
-      <p className="border-b border-line px-4 py-1.5 text-[11px] text-muted">
+      <p className="border-b border-line px-4 py-2 text-xs text-muted" aria-live="polite">
         {mode === 'cut'
-          ? 'Click or drag across words to cut them from the clip. Click again to bring them back.'
-          : 'Click a word to seek · drag across words to make a clip · double-click to fix a word'}
+          ? coarse
+            ? 'Tap words to cut them from the clip. Tap again to bring them back.'
+            : 'Click or drag across words to cut them from the clip. Click again to bring them back.'
+          : coarse
+            ? anchor !== null
+              ? 'Now tap the last word of your clip. Tap the first word again to cancel.'
+              : 'Tap the first word of a clip, then the last. Double-tap a word to fix it.'
+            : 'Click a word to jump there, drag across words to make a clip, double-click a word to fix it.'}
       </p>
       <div ref={box} className="max-h-[50vh] min-h-[200px] flex-1 select-none overflow-y-auto p-4 text-[15px] lg:max-h-[60vh]">
         {paras.map((para) => {
@@ -247,6 +298,7 @@ export default function Transcript({ words, activeIdx, playing, clip, cutOpts, c
               editing={has(editing) ? editing : -1}
               onDown={onDown}
               onEnter={onEnter}
+              onTap={onTap}
               onDouble={setEditing}
               onCommit={onCommit}
             />

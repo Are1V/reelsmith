@@ -3,6 +3,8 @@ interface ImportMetaEnv {
   readonly VITE_REPO_URL?: string;
   readonly VITE_CONTACT_EMAIL?: string;
   readonly VITE_SITE_URL?: string;
+  readonly VITE_ANDROID_APK_URL?: string;
+  readonly VITE_PLAY_STORE_URL?: string;
   // Pro (Lemon Squeezy)
   readonly VITE_CHECKOUT_MONTHLY?: string;
   readonly VITE_CHECKOUT_YEARLY?: string;

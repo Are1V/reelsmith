@@ -1,0 +1,13 @@
+# Build output and local machine settings
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+# Signing keys never belong in the repository
+*.jks
+*.keystore
+*.p12
+*.apk
+*.aab

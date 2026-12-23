@@ -120,11 +120,7 @@ export function drawAudiogram(ctx: Ctx, W: number, H: number, a: AudiogramOption
     ctx.beginPath();
     ctx.arc(0, 0, size * (0.44 + 0.05 * level), 0, Math.PI * 2);
     ctx.stroke();
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `${Math.round(size * 0.36)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('🎙️', 0, size * 0.02);
+    drawMic(ctx, size * 0.34);
   }
   ctx.restore();
 
@@ -145,6 +141,20 @@ export function drawAudiogram(ctx: Ctx, W: number, H: number, a: AudiogramOption
       ctx.fill();
     }
   }
+}
+
+/** A microphone outline centred on the origin, `size` px tall. Vector, so it looks the same on every device. */
+function drawMic(ctx: Ctx, size: number) {
+  const s = size / 24; // drawn on a 24-unit grid
+  ctx.save();
+  ctx.scale(s, s);
+  ctx.translate(-12, -12);
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1.75;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (const d of ['M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z', 'M19 10v2a7 7 0 0 1-14 0v-2', 'M12 19v3']) ctx.stroke(new Path2D(d));
+  ctx.restore();
 }
 
 // ── Overlays ─────────────────────────────────────────────────────────────────

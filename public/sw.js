@@ -1,11 +1,13 @@
 // Offline support, and "Share → Reelsmith" for the installed app.
 // App files are cached as they load; AI models are cached separately by Transformers.js
 // (Cache API), so after one successful run Reelsmith works without internet.
-const CACHE = 'reelsmith-v2';
+const CACHE = 'reelsmith-v3';
 // A video shared from another app waits here, on this device, until the page picks it up.
 // Keep both names in step with src/lib/inbox.ts.
 const INBOX = 'reelsmith-inbox';
 const INBOX_KEY = 'shared-media';
+// Only media is accepted from other apps.
+const MEDIA = (f) => /^(video|audio)\//.test(f.type || '') || /\.(mp4|m4v|mov|webm|mkv|m4a|mp3|wav|ogg|oga|opus|aac|flac)$/i.test(f.name || '');
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {
@@ -29,7 +31,7 @@ async function receiveShare(req) {
   const back = new URL('./', self.registration.scope);
   try {
     const form = await req.formData();
-    const file = form.getAll('media').find((f) => typeof f !== 'string' && f.size > 0);
+    const file = form.getAll('media').find((f) => typeof f !== 'string' && f.size > 0 && MEDIA(f));
     if (!file) throw new Error('nothing shared');
     const inbox = await caches.open(INBOX);
     await inbox.put(

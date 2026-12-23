@@ -1,0 +1,78 @@
+{
+  "packageId": "io.github.are1v.reelsmith",
+  "host": "are1v.github.io",
+  "name": "Reelsmith",
+  "launcherName": "Reelsmith",
+  "display": "standalone",
+  "themeColor": "#09090B",
+  "themeColorDark": "#000000",
+  "navigationColor": "#000000",
+  "navigationColorDark": "#000000",
+  "navigationDividerColor": "#000000",
+  "navigationDividerColorDark": "#000000",
+  "backgroundColor": "#09090B",
+  "enableNotifications": false,
+  "startUrl": "/reelsmith/",
+  "iconUrl": "https://are1v.github.io/reelsmith/icons/icon-512.png",
+  "maskableIconUrl": "https://are1v.github.io/reelsmith/icons/maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "../reelsmith-upload.p12",
+    "alias": "reelsmith"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "reelsmith",
+  "webManifestUrl": "https://are1v.github.io/reelsmith/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://are1v.github.io/reelsmith/",
+  "minSdkVersion": 24,
+  "shareTarget": {
+    "action": "https://are1v.github.io/reelsmith/share-target",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "files": [
+        {
+          "name": "media",
+          "accept": [
+            "video/*",
+            "audio/*"
+          ]
+        }
+      ]
+    }
+  },
+  "orientation": "any",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "protocolHandlers": [],
+  "fileHandlers": [
+    {
+      "actionUrl": "https://are1v.github.io/reelsmith/",
+      "mimeTypes": [
+        "video/mp4",
+        "video/quicktime",
+        "video/webm",
+        "video/x-matroska",
+        "audio/mpeg",
+        "audio/mp4",
+        "audio/wav",
+        "audio/ogg",
+        "audio/flac"
+      ]
+    }
+  ],
+  "launchHandlerClientMode": "",
+  "displayOverride": [],
+  "appVersion": "1.0.0"
+}

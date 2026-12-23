@@ -1,0 +1,23 @@
+# Weekly dependency and GitHub Actions updates, as small pull requests that run the full test suite.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      # Tooling moves together; app libraries (Transformers.js, Mediabunny, React) come one by one.
+      dev-tools:
+        dependency-type: development
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
+  - package-ecosystem: gradle
+    directory: /android
+    schedule:
+      interval: monthly

@@ -1,3 +1,4 @@
+import { Lock, Radar } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import type { ClipSuggestion } from '../lib/hookRadar';
 import { formatTime } from '../lib/subtitles';
@@ -16,10 +17,11 @@ type Props = {
   onUpgrade(feature: string): void;
 };
 
-/** cold → hot colour ramp */
+/** One-hue scale from the panel colour to the brand colour: brighter means more clip-worthy. */
 function heatColor(v: number) {
-  const hue = 250 - v * 225; // blue/violet → orange/red
-  return `hsl(${hue} ${60 + v * 40}% ${18 + v * 42}%)`;
+  const from = [38, 38, 43];
+  const to = [255, 92, 122];
+  return `rgb(${from.map((x, k) => Math.round(x + (to[k] - x) * v)).join(' ')})`;
 }
 
 export default function HookRadar({ heat, suggestions, duration, time, clip, isPro, onSeek, onPick, onUpgrade }: Props) {
@@ -51,10 +53,13 @@ export default function HookRadar({ heat, suggestions, duration, time, clip, isP
   }, [heat, duration, time, clip]);
 
   return (
-    <div className="card p-3">
-      <div className="mb-2 flex items-center gap-2">
-        <span className="label">🎯 Hook Radar</span>
-        <span className="text-xs text-muted">Hotter = more clip-worthy (energy · pace · hook words)</span>
+    <div className="card p-4">
+      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="label flex items-center gap-2">
+          <Radar className="h-4 w-4 text-muted" aria-hidden />
+          Hook Radar
+        </span>
+        <span className="hint">Brighter means more clip-worthy, from energy, pace and hook words. Tap to jump there.</span>
       </div>
       <canvas
         ref={canvas}
@@ -72,13 +77,15 @@ export default function HookRadar({ heat, suggestions, duration, time, clip, isP
               <button
                 key={s.start}
                 onClick={() => (locked ? onUpgrade('hook-radar') : onPick({ start: s.start, end: s.end }))}
-                className={`relative rounded-xl border border-line bg-panel-2 p-3 text-left transition hover:border-hot ${
-                  clip && Math.abs(clip.start - s.start) < 0.01 ? 'border-hot' : ''
+                className={`relative rounded-xl border bg-panel-2 p-3 text-left transition-colors hover:border-hot/70 ${
+                  clip && Math.abs(clip.start - s.start) < 0.01 ? 'border-hot' : 'border-line'
                 }`}
               >
                 <div className={locked ? 'blur-[5px]' : ''}>
                   <div className="flex items-center gap-2">
-                    <span className="grad-bg rounded-md px-1.5 py-0.5 text-xs font-bold text-black">{s.score}</span>
+                    <span className="rounded-md bg-hot px-1.5 py-0.5 text-xs font-bold tabular-nums text-ink" title="Hook score">
+                      {s.score}
+                    </span>
                     <span className="font-mono text-xs text-muted">
                       {formatTime(s.start)} · {Math.round(s.end - s.start)}s
                     </span>
@@ -95,7 +102,10 @@ export default function HookRadar({ heat, suggestions, duration, time, clip, isP
                   </div>
                 </div>
                 {locked && (
-                  <span className="absolute inset-0 flex items-center justify-center text-sm font-semibold">✦ Unlock with Pro</span>
+                  <span className="absolute inset-0 flex items-center justify-center gap-1.5 text-sm font-semibold">
+                    <Lock className="h-4 w-4" aria-hidden />
+                    Unlock with Pro
+                  </span>
                 )}
               </button>
             );

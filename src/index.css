@@ -5,60 +5,76 @@
 @import "@fontsource/vazirmatn/700.css";
 @import "@fontsource/vazirmatn/900.css";
 
+/* Anton and Vazirmatn are caption fonts (see src/lib/captions.ts); the interface uses Inter. */
 @theme {
-  --font-sans: "Inter Variable", "Vazirmatn", system-ui, sans-serif;
-  --font-display: "Anton", "Vazirmatn", Impact, sans-serif;
-  --color-ink: #0b0b10;
-  --color-panel: #14141c;
-  --color-panel-2: #1c1c27;
-  --color-line: #2a2a38;
-  --color-muted: #9a9ab0;
+  --font-sans: "Inter Variable", "Vazirmatn", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Inter Variable", "Vazirmatn", system-ui, sans-serif;
+  --color-ink: #09090b;
+  --color-panel: #111113;
+  --color-panel-2: #18181b;
+  --color-line: #27272a;
+  --color-line-strong: #3f3f46;
+  --color-muted: #a1a1aa;
+  --color-subtle: #71717a;
   --color-hot: #ff5c7a;
   --color-warm: #ffb347;
 }
 
 html, body, #root { height: 100%; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 5rem; }
 body {
   background: var(--color-ink);
-  color: #f4f4f8;
+  color: #fafafa;
   font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  /* No 300 ms tap delay or double-tap zoom on phones. */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
+::selection { background: rgb(255 92 122 / 0.35); }
 
-@utility grad-text {
-  background: linear-gradient(90deg, var(--color-hot), var(--color-warm));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-@utility grad-bg { background: linear-gradient(90deg, var(--color-hot), var(--color-warm)); }
+/* Visible keyboard focus everywhere, never on mouse clicks. */
+:focus-visible { outline: 2px solid var(--color-hot); outline-offset: 2px; border-radius: 6px; }
+
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40;
+  @apply inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-40;
 }
-@utility btn-primary { @apply btn grad-bg text-black hover:brightness-110; }
-@utility btn-ghost { @apply btn border border-line bg-panel-2 text-white hover:bg-line; }
-@utility card { @apply rounded-2xl border border-line bg-panel; }
-@utility label { @apply text-xs font-semibold tracking-wider text-muted uppercase; }
-@utility select { @apply rounded-lg border border-line bg-panel-2 px-2 py-1.5 text-sm outline-none focus:border-hot; }
+@utility btn-primary { @apply btn bg-hot text-ink hover:bg-[#ff7590] active:bg-[#f04d6b]; }
+@utility btn-ghost { @apply btn border border-line bg-panel-2 text-zinc-100 hover:border-line-strong hover:bg-[#1f1f23]; }
+@utility btn-quiet { @apply btn text-muted hover:bg-panel-2 hover:text-white; }
+@utility btn-lg { @apply h-11 rounded-xl px-5 text-[15px]; }
+@utility card { @apply rounded-xl border border-line bg-panel; }
+@utility label { @apply text-[13px] font-semibold text-zinc-100; }
+@utility hint { @apply text-xs text-muted; }
+/* 16px on phones: iOS zooms into any smaller input on focus. */
+@utility select { @apply min-h-9 rounded-lg border border-line bg-panel-2 px-2.5 text-base text-zinc-100 outline-none transition-colors focus:border-hot sm:text-sm; }
+@utility segmented { @apply flex rounded-lg border border-line bg-panel-2 p-0.5; }
+@utility seg { @apply flex min-h-7 items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-muted transition-colors hover:text-white aria-checked:bg-line aria-checked:text-white aria-selected:bg-line aria-selected:text-white; }
+@utility pro-badge { @apply rounded bg-warm/15 px-1 py-px text-[9px] font-bold tracking-wide text-warm; }
+@utility section-title { @apply text-3xl font-semibold tracking-tight text-balance sm:text-4xl; }
+
+/* iPhone notch and home indicator, when installed full screen. */
+@utility pt-safe { padding-top: env(safe-area-inset-top); }
+@utility pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+@utility px-safe { padding-left: max(1rem, env(safe-area-inset-left)); padding-right: max(1rem, env(safe-area-inset-right)); }
 
 input[type="range"] { accent-color: var(--color-hot); }
+input[type="checkbox"] { accent-color: var(--color-hot); }
 
 ::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-thumb { background: var(--color-line); border-radius: 10px; }
+::-webkit-scrollbar-thumb { background: var(--color-line); border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
 
-/* Ambient motion */
-@keyframes drift-a { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(80px, 40px) scale(1.1); } }
-@keyframes drift-b { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-60px, 60px) scale(0.95); } }
-@keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
-.glow-a { animation: drift-a 14s ease-in-out infinite; }
-.glow-b { animation: drift-b 18s ease-in-out infinite; }
-.rise { animation: rise 0.35s ease-out both; }
+.rise { animation: rise 0.25s ease-out both; }
 .shimmer {
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent) var(--color-panel-2);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent) var(--color-panel-2);
   background-size: 200% 100%;
   animation: shimmer 1.6s linear infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .glow-a, .glow-b, .rise, .shimmer { animation: none; }
+  .rise, .shimmer { animation: none; }
+  html { scroll-behavior: auto; }
 }

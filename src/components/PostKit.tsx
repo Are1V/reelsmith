@@ -1,3 +1,4 @@
+import { Check, Copy, Megaphone } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { SHORTS_TITLE_MAX, type PlatformId, type PostKit } from '../lib/postKit';
 
@@ -28,7 +29,7 @@ function CopyButton({ text, label, onCopied }: { text: string; label: string; on
   useEffect(() => () => clearTimeout(timer.current), []);
   return (
     <button
-      className="rounded-md bg-line px-2 py-0.5 text-[11px] font-semibold text-white transition hover:bg-muted/30"
+      className="btn-ghost h-7 !gap-1 !px-2 text-[11px]"
       aria-label={label}
       onClick={async () => {
         const ok = await copyText(text);
@@ -38,7 +39,8 @@ function CopyButton({ text, label, onCopied }: { text: string; label: string; on
         timer.current = window.setTimeout(() => setState('idle'), 1600);
       }}
     >
-      {state === 'ok' ? '✓ Copied' : state === 'fail' ? 'Select & copy' : 'Copy'}
+      {state === 'ok' ? <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
+      {state === 'ok' ? 'Copied' : state === 'fail' ? 'Select and copy' : 'Copy'}
     </button>
   );
 }
@@ -70,23 +72,26 @@ export default function PostKitPanel({ kit, scope, onCopy }: Props) {
 
   return (
     <div className="card p-4" data-testid="post-kit">
-      <div className="flex items-center justify-between">
-        <span className="label">📣 Post kit</span>
-        <span className="text-[10px] text-muted">written on your device, from this {scope}</span>
+      <div className="flex items-center justify-between gap-2">
+        <span className="label flex items-center gap-2">
+          <Megaphone className="h-4 w-4 text-muted" aria-hidden />
+          Post kit
+        </span>
+        <span className="text-[11px] text-muted">Written on your device, from this {scope}</span>
       </div>
 
       {empty ? (
         <p className="mt-2 text-sm text-muted">Nothing is said in this {scope} yet, so there's nothing to write about.</p>
       ) : (
         <>
-          <div className="mt-3 grid grid-cols-3 gap-1 rounded-lg border border-line bg-panel-2 p-0.5" role="tablist" aria-label="Platform">
+          <div className="segmented mt-3 grid grid-cols-3" role="tablist" aria-label="Platform">
             {kit.posts.map((p) => (
               <button
                 key={p.platform}
                 role="tab"
                 aria-selected={p.platform === tab}
                 onClick={() => setTab(p.platform)}
-                className={`rounded-md py-1 text-xs font-semibold transition ${p.platform === tab ? 'bg-line text-white' : 'text-muted hover:text-white'}`}
+                className="seg"
               >
                 {p.name}
               </button>

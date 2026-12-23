@@ -6,10 +6,13 @@ import { files } from './media';
 
 const errors: string[] = [];
 
-test.beforeEach(({ page }) => {
+test.beforeEach(async ({ page }) => {
   errors.length = 0;
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  await page.addInitScript(() =>
+    document.addEventListener('securitypolicyviolation', (e) => console.error(`CSP blocked ${e.blockedURI} (${e.violatedDirective})`)),
+  );
 });
 
 test.afterEach(() => {
@@ -121,7 +124,7 @@ test('Install button appears when the browser offers installation, and opens its
     window.dispatchEvent(e);
   });
   await expect(install).toBeVisible();
-  await expect(page.locator('#app').getByRole('button', { name: 'Install app' })).toBeVisible();
+  await expect(page.locator('#apps').getByRole('button', { name: 'Install app' })).toBeVisible();
   await install.click();
   expect(await page.evaluate(() => (window as unknown as { __prompted?: boolean }).__prompted)).toBe(true);
   await expect(install).toHaveCount(0);
@@ -134,6 +137,36 @@ test.describe('on an iPhone', () => {
     viewport: { width: 390, height: 844 },
     isMobile: true,
     hasTouch: true,
+  });
+
+  test('the editor works by touch, one tab at a time', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('input[type=file]').first().setInputFiles(files().audio);
+    await expect(page.getByRole('button', { name: /Transcribe/ })).toBeEnabled();
+    await page.locator('input[accept=".srt,.vtt,text/vtt"]').setInputFiles(files().srt);
+    await expect(page.getByText(/Imported 9 words/)).toBeVisible();
+
+    const tabs = page.getByRole('navigation', { name: 'Editor' });
+    await expect(tabs.getByRole('tab', { name: 'Edit' })).toHaveAttribute('aria-selected', 'true');
+    // Phones start on the lighter speech model.
+    await expect(page.getByLabel('Model')).toHaveValue('tiny');
+
+    // Tap the first word of the clip, then the last.
+    await page.locator('[data-i]', { hasText: 'this' }).tap();
+    await expect(page.getByText('Now tap the last word of your clip.')).toBeVisible();
+    await page.locator('[data-i]', { hasText: 'test.' }).tap();
+
+    await tabs.getByRole('tab', { name: 'Style' }).tap();
+    await expect(page.getByText('Burn into video')).toBeVisible();
+    await expect(page.locator('[data-i]').first()).toBeHidden();
+
+    await tabs.getByRole('tab', { name: 'Export' }).tap();
+    await expect(page.getByText(/^Clip · /)).toBeVisible();
+    // An audio file exports as an audiogram.
+    await expect(page.getByRole('button', { name: /^Export audiogram/ })).toBeVisible();
+    await expect(page.getByTestId('post-kit')).toBeVisible();
+    // Nothing on the page is wider than the phone.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
 
   test('explains Add to Home Screen, and the header fits', async ({ page }) => {

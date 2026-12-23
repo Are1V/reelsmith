@@ -1,3 +1,4 @@
+import { ArrowLeft, Captions, Check, Cpu, Download, FileText, Keyboard, Palette, RotateCw, Square, Zap } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { track } from '../lib/analytics';
 import { ENERGY_HOP, decodeAudio, energyEnvelope } from '../lib/audio';
@@ -32,9 +33,19 @@ const LANGUAGES: [string, string][] = [
 ];
 
 const MODELS: [ModelSize, string][] = [
-  ['tiny', '⚡ Fast · 40 MB'],
-  ['base', '⚖️ Balanced · 80 MB'],
-  ['small', '🎯 Accurate · 250 MB'],
+  ['tiny', 'Fast model (40 MB)'],
+  ['base', 'Balanced model (80 MB)'],
+  ['small', 'Accurate model (250 MB)'],
+];
+
+// Phones have less memory and slower processors: start them on the small, fast model.
+const PHONE = typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+
+type Tab = 'edit' | 'style' | 'export';
+const TABS: [Tab, string, typeof FileText][] = [
+  ['edit', 'Edit', FileText],
+  ['style', 'Style', Palette],
+  ['export', 'Export', Download],
 ];
 
 const SHORTCUTS: [string, string][] = [
@@ -73,7 +84,7 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
   const [error, setError] = useState('');
   const audio = useRef<Float32Array | null>(null);
   const [env, setEnv] = useState<Float32Array | null>(null);
-  const [opts, setOpts] = useState<TranscribeOptions>({ model: 'base', language: '', translate: false });
+  const [opts, setOpts] = useState<TranscribeOptions>({ model: PHONE ? 'tiny' : 'base', language: '', translate: false });
   const [device, setDevice] = useState<'webgpu' | 'wasm' | null>(null);
   const [loadPct, setLoadPct] = useState(0);
   const [prog, setProg] = useState({ done: 0, total: 0 });
@@ -104,6 +115,9 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
   const abortRef = useRef<AbortController | null>(null);
   const [showKeys, setShowKeys] = useState(false);
   const [guides, setGuides] = useState<ZonePlatform | null>(null);
+  // Phones show one part of the editor at a time; wide screens show everything.
+  const [tab, setTab] = useState<Tab>('edit');
+  const on = (...tabs: Tab[]) => (tabs.includes(tab) ? '' : 'max-lg:hidden');
 
   const [toasts, setToasts] = useState<Toast[]>([]);
   const toast = useCallback((text: string, tone: Toast['tone'] = 'ok') => {
@@ -283,7 +297,7 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
       .then(() => {
         setPhase('done');
         track('Transcribe finished', { model: opts.model, device: used });
-        toast('Transcript ready. Check Hook Radar for the best moments 🎯');
+        toast('Transcript ready. Hook Radar shows the strongest moments.');
       })
       .catch((e: Error) => {
         track('Transcribe failed', { model: opts.model, device: used });
@@ -453,7 +467,7 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
         );
         download(`${base}_post-kits.txt`, kits.join('\n'));
       }
-      toast(done > 1 ? `✓ ${done} clips exported. Check your downloads.` : '✓ Exported! Check your downloads.');
+      toast(done > 1 ? `Exported ${done} clips. Check your downloads.` : 'Exported. Check your downloads.');
     } catch (e) {
       if (isCanceled(e)) toast(done ? `Stopped after ${done} clip(s).` : 'Export cancelled.', 'warn');
       else toast('Export failed: ' + (e instanceof Error ? e.message : String(e)), 'err');
@@ -477,67 +491,74 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
   ];
 
   return (
-    <main className="mx-auto w-full max-w-[1500px] flex-1 p-3 sm:p-4">
-      {/* Step guide */}
-      <div className="mb-4 flex items-center gap-2 overflow-x-auto pb-1">
-        <button className="btn-ghost shrink-0 !px-2.5" onClick={onClose} title="Back to home">
-          ←
+    <main className="mx-auto w-full max-w-[1500px] flex-1 px-safe py-3 max-lg:pb-28 sm:py-4">
+      {/* File and progress */}
+      <div className="mb-4 flex items-center gap-2">
+        <button className="btn-ghost h-9 w-9 shrink-0 !p-0" onClick={onClose} title="Back to home" aria-label="Back to home">
+          <ArrowLeft className="h-4 w-4" />
         </button>
-        <span className="mr-2 max-w-[200px] shrink-0 truncate text-sm font-medium" title={file.name}>
+        <span className="mr-2 min-w-0 truncate text-sm font-medium lg:max-w-[240px]" title={file.name}>
           {file.name}
         </span>
-        {steps.map((s, i) => (
-          <div key={s.label} className="flex shrink-0 items-center gap-2">
-            {i > 0 && <span className={`h-px w-6 ${s.state === 'todo' ? 'bg-line' : 'bg-hot/60'}`} />}
-            <span
-              className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition ${
-                s.state === 'done'
-                  ? 'border-green-500/40 bg-green-500/10 text-green-300'
-                  : s.state === 'active'
-                    ? 'border-hot/60 bg-hot/10 text-white'
-                    : 'border-line text-muted'
-              }`}
-            >
-              <span>{s.state === 'done' ? '✓' : i + 1}</span>
-              {s.label}
-            </span>
-          </div>
-        ))}
-        <button className="btn-ghost ml-auto shrink-0 !px-2.5 text-xs" onClick={() => setShowKeys((v) => !v)} title="Keyboard shortcuts (?)">
-          ⌨ Shortcuts
+        <ol className="hidden items-center gap-2 lg:flex" aria-label="Progress">
+          {steps.map((s, i) => (
+            <li key={s.label} className="flex shrink-0 items-center gap-2">
+              {i > 0 && <span className={`h-px w-5 ${s.state === 'todo' ? 'bg-line' : 'bg-line-strong'}`} />}
+              <span
+                className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
+                  s.state === 'done'
+                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                    : s.state === 'active'
+                      ? 'border-line-strong bg-panel-2 text-white'
+                      : 'border-line text-subtle'
+                }`}
+              >
+                {s.state === 'done' ? <Check className="h-3 w-3" aria-hidden /> : <span className="tabular-nums">{i + 1}</span>}
+                {s.label}
+              </span>
+            </li>
+          ))}
+        </ol>
+        <button className="btn-quiet ml-auto hidden shrink-0 text-xs lg:inline-flex" onClick={() => setShowKeys((v) => !v)} title="Keyboard shortcuts (?)">
+          <Keyboard className="h-4 w-4" aria-hidden />
+          Shortcuts
         </button>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
-        <section className="flex min-w-0 flex-col gap-4">
+        <section className={`flex min-w-0 flex-col gap-4 ${on('edit')}`}>
           {/* Transcription controls */}
           <div className="card p-3">
             <div className="flex flex-wrap items-center gap-2">
-              <select className="select" value={opts.model} disabled={transcribing} onChange={(e) => setOpts({ ...opts, model: e.target.value as ModelSize })} aria-label="Model">
+              <select className="select max-sm:flex-1" value={opts.model} disabled={transcribing} onChange={(e) => setOpts({ ...opts, model: e.target.value as ModelSize })} aria-label="Model">
                 {MODELS.map(([v, l]) => (
                   <option key={v} value={v}>
                     {l}
                   </option>
                 ))}
               </select>
-              <select className="select" value={opts.language} disabled={transcribing} onChange={(e) => setOpts({ ...opts, language: e.target.value })} aria-label="Language">
+              <select className="select max-sm:flex-1" value={opts.language} disabled={transcribing} onChange={(e) => setOpts({ ...opts, language: e.target.value })} aria-label="Language">
                 {LANGUAGES.map(([v, l]) => (
                   <option key={v} value={v}>
                     {l}
                   </option>
                 ))}
               </select>
-              <label className="flex cursor-pointer items-center gap-1.5 text-sm text-muted">
-                <input type="checkbox" checked={opts.translate} disabled={transcribing} onChange={(e) => setOpts({ ...opts, translate: e.target.checked })} />
+              <label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm text-muted">
+                <input type="checkbox" className="h-4 w-4" checked={opts.translate} disabled={transcribing} onChange={(e) => setOpts({ ...opts, translate: e.target.checked })} />
                 Translate to English
               </label>
-              <div className="ml-auto flex items-center gap-2">
+              <div className="ml-auto flex items-center gap-2 max-sm:w-full">
                 {device && phase === 'done' && (
-                  <span className="rounded-full bg-panel-2 px-2 py-1 text-[10px] text-muted">{device === 'webgpu' ? '⚡ ran on GPU' : '🐢 ran on CPU'}</span>
+                  <span className="flex items-center gap-1 rounded-md bg-panel-2 px-2 py-1 text-[11px] text-muted" title={device === 'webgpu' ? 'Transcribed on the graphics card' : 'Transcribed on the processor'}>
+                    {device === 'webgpu' ? <Zap className="h-3 w-3" aria-hidden /> : <Cpu className="h-3 w-3" aria-hidden />}
+                    {device === 'webgpu' ? 'GPU' : 'CPU'}
+                  </span>
                 )}
                 {!transcribing && (
-                  <button className="btn-ghost !px-2.5 text-xs" onClick={() => subsInput.current?.click()} title="Already have subtitles? Import them instead of transcribing.">
-                    📄 Import .srt
+                  <button className="btn-ghost max-sm:flex-1" onClick={() => subsInput.current?.click()} title="Already have subtitles? Import them instead of transcribing.">
+                    <FileText className="h-4 w-4" aria-hidden />
+                    Import subtitles
                   </button>
                 )}
                 <input
@@ -551,25 +572,27 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
                   }}
                 />
                 {transcribing ? (
-                  <button className="btn-ghost" onClick={stop}>
-                    ■ Stop
+                  <button className="btn-ghost max-sm:flex-1" onClick={stop}>
+                    <Square className="h-3.5 w-3.5 fill-current" aria-hidden />
+                    Stop
                   </button>
                 ) : (
-                  <button className={words.length ? 'btn-ghost' : 'btn-primary'} disabled={phase === 'decoding'} onClick={start}>
-                    {phase === 'decoding' ? 'Reading audio…' : words.length ? '↻ Re-transcribe' : '✨ Transcribe'}
+                  <button className={`${words.length ? 'btn-ghost' : 'btn-primary'} max-sm:flex-1`} disabled={phase === 'decoding'} onClick={start}>
+                    {words.length ? <RotateCw className="h-4 w-4" aria-hidden /> : <Captions className="h-4 w-4" aria-hidden />}
+                    {phase === 'decoding' ? 'Reading audio…' : words.length ? 'Re-transcribe' : 'Transcribe'}
                   </button>
                 )}
               </div>
             </div>
             {transcribing && (
               <div className="mt-3">
-                <div className="h-1.5 overflow-hidden rounded-full bg-panel-2">
-                  <div className="grad-bg h-full transition-all duration-300" style={{ width: `${prog.total ? pct : loadPct}%` }} />
+                <div className="h-1.5 overflow-hidden rounded-full bg-panel-2" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(prog.total ? pct : loadPct)} aria-label="Transcription progress">
+                  <div className="h-full bg-hot transition-all duration-300" style={{ width: `${prog.total ? pct : loadPct}%` }} />
                 </div>
                 <p className="mt-1.5 text-xs text-muted">
                   {prog.total
-                    ? `Transcribing… ${pct}% · words appear live below`
-                    : `Loading AI model${device ? (device === 'webgpu' ? ' on your GPU ⚡' : ' on CPU (slower: Chrome or Edge can use your GPU)') : ''}… ${Math.round(loadPct)}% · downloaded once, then cached`}
+                    ? `Transcribing: ${pct}%. Words appear below as they are recognised.`
+                    : `Loading the AI model${device ? (device === 'webgpu' ? ' on your graphics card' : ' on the processor (slower; Chrome and Edge can use the graphics card)') : ''}: ${Math.round(loadPct)}%. It downloads once, then stays cached.`}
                 </p>
               </div>
             )}
@@ -648,17 +671,19 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
             </div>
           ) : (
             <div className="card flex flex-col items-center gap-3 p-10 text-center">
-              <div className="grad-bg flex h-12 w-12 items-center justify-center rounded-2xl text-xl text-black">✨</div>
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-line bg-panel-2">
+                <Captions className="h-5 w-5 text-hot" aria-hidden />
+              </div>
               <p className="font-semibold">Ready when you are</p>
               <p className="max-w-md text-sm text-muted">
-                Press <b className="text-white">Transcribe</b> to generate word-perfect subtitles. The AI runs on your device: your video is never uploaded.
+                Press <b className="font-medium text-white">Transcribe</b> to create word-timed subtitles. The AI runs on this device, so your video is never uploaded.
               </p>
             </div>
           )}
         </section>
 
         {/* Right rail: preview, style, export */}
-        <aside className="flex flex-col gap-4 lg:sticky lg:top-[72px] lg:max-h-[calc(100vh-88px)] lg:self-start lg:overflow-y-auto lg:pr-1">
+        <aside className={`flex flex-col gap-4 lg:sticky lg:top-[72px] lg:max-h-[calc(100vh-88px)] lg:self-start lg:overflow-y-auto lg:pr-1 ${on('style', 'export')}`}>
           <div className="card p-4">
             <PhonePreview videoRef={videoRef} dims={dims} aspect={aspect} cropX={cropX} scene={scene} segments={segments} guides={guides} />
             <div className="mt-4 grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="Aspect ratio">
@@ -672,7 +697,7 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
                     if (a === '16:9') setCaptionY(0.85);
                     else if (captionY === 0.85) setCaptionY(0.72);
                   }}
-                  className={`rounded-lg border py-1.5 text-xs font-semibold transition ${aspect === a ? 'border-hot bg-hot/15' : 'border-line bg-panel-2 hover:border-muted/50'}`}
+                  className={`h-9 rounded-lg border text-xs font-semibold transition-colors ${aspect === a ? 'border-hot bg-hot/[0.08]' : 'border-line bg-panel-2 hover:border-line-strong'}`}
                 >
                   {a}
                 </button>
@@ -681,18 +706,12 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
             {aspect === '9:16' && (
               <div className="mt-3">
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] text-muted" title="Where each app puts its buttons and text. Shown here only, never in the export.">
+                  <span className="text-xs text-muted" title="Where each app puts its buttons and text. Shown here only, never in the export.">
                     Safe zones
                   </span>
-                  <div className="ml-auto flex rounded-lg border border-line bg-panel-2 p-0.5 text-[11px]" role="radiogroup" aria-label="Safe-zone guides">
+                  <div className="segmented ml-auto" role="radiogroup" aria-label="Safe-zone guides">
                     {([null, 'tiktok', 'reels', 'shorts'] as const).map((g) => (
-                      <button
-                        key={g ?? 'off'}
-                        role="radio"
-                        aria-checked={guides === g}
-                        onClick={() => setGuides(g)}
-                        className={`rounded-md px-2 py-0.5 ${guides === g ? 'bg-line text-white' : 'text-muted hover:text-white'}`}
-                      >
+                      <button key={g ?? 'off'} role="radio" aria-checked={guides === g} onClick={() => setGuides(g)} className="seg">
                         {g ? SAFE_ZONES[g].name : 'Off'}
                       </button>
                     ))}
@@ -710,6 +729,7 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
             )}
           </div>
 
+          <div className={`flex flex-col gap-4 ${on('style')}`}>
           <StylePanel
             isPro={isPro}
             styleId={styleId}
@@ -745,7 +765,9 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
             onUpgrade={onUpgrade}
             onError={(m) => toast(m, 'err')}
           />
+          </div>
 
+          <div className={`flex flex-col gap-4 ${on('export')}`}>
           <ExportPanel
             isPro={isPro}
             clip={clip}
@@ -781,6 +803,7 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
           />
 
           {kit && <PostKitPanel kit={kit} scope={clip ? 'clip' : 'video'} onCopy={(platform, part) => track('Post kit copied', { platform, part })} />}
+          </div>
         </aside>
       </div>
 
@@ -802,13 +825,34 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
         </div>
       )}
 
+      {/* Phones: switch between the parts of the editor */}
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-ink/95 pb-safe backdrop-blur-md lg:hidden" aria-label="Editor">
+        <div className="mx-auto grid max-w-md grid-cols-3" role="tablist">
+          {TABS.map(([t, label, Icon]) => (
+            <button
+              key={t}
+              role="tab"
+              aria-selected={tab === t}
+              onClick={() => {
+                setTab(t);
+                window.scrollTo({ top: 0 });
+              }}
+              className={`flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors ${tab === t ? 'text-white' : 'text-subtle'}`}
+            >
+              <Icon className={`h-5 w-5 ${tab === t ? 'text-hot' : ''}`} aria-hidden />
+              {label}
+            </button>
+          ))}
+        </div>
+      </nav>
+
       {/* Toasts */}
-      <div className="pointer-events-none fixed bottom-4 left-1/2 z-50 flex w-[min(92vw,420px)] -translate-x-1/2 flex-col gap-2" aria-live="polite">
+      <div className="pointer-events-none fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-1/2 z-50 flex w-[min(92vw,420px)] -translate-x-1/2 flex-col gap-2 lg:bottom-4" aria-live="polite">
         {toasts.map((t) => (
           <div
             key={t.id}
             className={`rise rounded-xl border px-4 py-3 text-sm shadow-2xl backdrop-blur ${
-              t.tone === 'ok' ? 'border-green-500/40 bg-panel/95' : t.tone === 'warn' ? 'border-warm/50 bg-panel/95' : 'border-hot/60 bg-panel/95'
+              t.tone === 'ok' ? 'border-emerald-500/30 bg-panel/95' : t.tone === 'warn' ? 'border-warm/50 bg-panel/95' : 'border-hot/60 bg-panel/95'
             }`}
           >
             {t.text}

@@ -30,6 +30,9 @@ async function openProject(page: Page, media: string) {
   await expect(page.getByRole('button', { name: /Transcribe/ })).toBeEnabled();
   await page.locator('input[accept=".srt,.vtt,text/vtt"]').setInputFiles(scriptSrt());
   await expect(page.getByText(/Imported \d+ words/)).toBeVisible();
+  // Phones show one part of the editor at a time: the headline switch is under Style.
+  const tabs = page.getByRole('navigation', { name: 'Editor' });
+  if (await tabs.isVisible()) await tabs.getByRole('tab', { name: 'Style' }).click();
   await page.getByRole('switch', { name: /Headline/ }).click();
   await page.getByRole('switch', { name: /Progress bar/ }).click();
   // Pause mid-sentence, so the preview shows a caption with its highlighted word.
@@ -74,11 +77,8 @@ test('store screenshots and README images', async ({ browser, page }) => {
     await p.waitForTimeout(2500);
   });
   await shot(browser, out('public/screenshots/editor-narrow.png'), narrow, 2, true, async (p) => {
-    await openProject(p, files().audio);
-    await p.evaluate(() => {
-      const preview = document.querySelector('[data-testid=preview]')!;
-      window.scrollBy(0, preview.getBoundingClientRect().top - 72);
-    });
+    await openProject(p, files().audio); // ends on the Style tab, with the preview at the top
+    await p.evaluate(() => window.scrollTo(0, 0));
     await p.waitForTimeout(500);
   });
   await shot(browser, out('docs/workspace.png'), { width: 1440, height: 1000 }, 1, false, (p) => openProject(p, video));

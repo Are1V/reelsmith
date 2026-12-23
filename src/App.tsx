@@ -1,6 +1,8 @@
+import { BadgeCheck } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { REPO_URL, type PlanId } from './config';
 import InstallButton from './components/InstallButton';
+import { GithubIcon, Logo } from './components/ui';
 import Landing from './components/Landing';
 import Legal from './components/Legal';
 import Workspace from './components/Workspace';
@@ -10,6 +12,12 @@ import { onLaunchFiles, takeSharedFile } from './lib/inbox';
 import { hasStoredLicense, revalidate } from './lib/pro';
 
 const LEGAL = ['privacy', 'terms', 'refunds'];
+const NAV = [
+  ['#features', 'Features'],
+  ['#apps', 'Apps'],
+  ['#pricing', 'Pricing'],
+  ['#faq', 'FAQ'],
+] as const;
 const legalAnchor = () => {
   const h = location.hash.slice(1);
   return LEGAL.includes(h) ? h : null;
@@ -84,23 +92,36 @@ export default function App() {
 
   return (
     <div className="flex min-h-full flex-col">
-      <header className="sticky top-0 z-30 border-b border-line bg-ink/85 backdrop-blur">
-        <div className="mx-auto flex max-w-[1500px] items-center gap-3 px-4 py-3">
-          <button className="flex shrink-0 items-center gap-2" onClick={home} title="Home">
-            <img src="./favicon.svg" alt="" className="h-8 w-8" />
-            <span className="font-display text-xl tracking-wide">REELSMITH</span>
+      <header className="sticky top-0 z-30 border-b border-line bg-ink/80 pt-safe backdrop-blur-md">
+        <div className="mx-auto flex h-14 max-w-[1500px] items-center gap-6 px-safe">
+          <button className="flex shrink-0 items-center gap-2 rounded-md" onClick={home} title="Reelsmith home">
+            <Logo className="h-7 w-7" />
+            <span className="text-[17px] font-semibold tracking-tight">Reelsmith</span>
           </button>
-          <span className="hidden rounded-full border border-line px-2.5 py-1 text-xs text-muted md:inline">
-            🔒 100% in your browser · nothing is uploaded
-          </span>
+          {!file && !legal && (
+            <nav className="hidden items-center gap-1 text-sm md:flex" aria-label="Sections">
+              {NAV.map(([href, label]) => (
+                <a key={href} href={href} className="rounded-md px-2.5 py-1.5 text-muted transition-colors hover:text-white">
+                  {label}
+                </a>
+              ))}
+            </nav>
+          )}
           <div className="ml-auto flex items-center gap-2">
             <InstallButton compact />
-            <a className="btn-ghost hidden sm:inline-flex" href={REPO_URL} target="_blank" rel="noreferrer">
-              ★ GitHub
+            <a className="btn-quiet hidden !px-2.5 sm:inline-flex" href={REPO_URL} target="_blank" rel="noreferrer" aria-label="Reelsmith on GitHub">
+              <GithubIcon />
             </a>
-            <button className={isPro ? 'btn-ghost' : 'btn-primary'} onClick={() => openPro('header')}>
-              {isPro ? '✦ Pro active' : '✦ Go Pro'}
-            </button>
+            {isPro ? (
+              <button className="btn-ghost" onClick={() => openPro('header')}>
+                <BadgeCheck className="h-4 w-4 text-hot" aria-hidden />
+                Pro
+              </button>
+            ) : (
+              <button className="btn-primary" onClick={() => openPro('header')}>
+                Get Pro
+              </button>
+            )}
           </div>
         </div>
       </header>

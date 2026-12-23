@@ -3,10 +3,14 @@ import { files, makeVideo, probe } from './media';
 
 const errors: string[] = [];
 
-test.beforeEach(({ page }) => {
+test.beforeEach(async ({ page }) => {
   errors.length = 0;
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  // Anything the Content-Security-Policy blocks counts as an error too.
+  await page.addInitScript(() =>
+    document.addEventListener('securitypolicyviolation', (e) => console.error(`CSP blocked ${e.blockedURI} (${e.violatedDirective})`)),
+  );
 });
 
 test.afterEach(() => {
@@ -24,17 +28,24 @@ async function open(page: Page, file: string) {
 
 async function exportAndProbe(page: Page) {
   const download = page.waitForEvent('download', { timeout: 120_000 });
-  await page.getByRole('button', { name: /⬇ Export/ }).click();
+  await page.getByRole('button', { name: /^Export (clip|video|audiogram)/ }).click();
   const d = await download;
   const path = test.info().outputPath(d.suggestedFilename());
   await d.saveAs(path);
-  await expect(page.getByText(/Exported!/)).toBeVisible();
+  await expect(page.getByText(/^Exported/)).toBeVisible();
   return { name: d.suggestedFilename(), ...(await probe(page, path)) };
 }
 
 test('landing page, pricing and legal pages', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  // The production build ships its Content-Security-Policy and referrer policy.
+  const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
+  expect(csp).toContain("default-src 'self'");
+  expect(csp).toContain("object-src 'none'");
+  expect(csp).not.toMatch(/(^|\s)'unsafe-eval'/); // JavaScript eval stays blocked ('wasm-unsafe-eval' is only for WebAssembly)
+  expect(csp).not.toContain('cdn.jsdelivr.net');
+  await expect(page.locator('meta[name="referrer"]')).toHaveAttribute('content', 'strict-origin-when-cross-origin');
   await expect(page.getByText('Jump cuts in one click')).toBeVisible();
   await page.getByRole('link', { name: 'Refunds' }).click();
   await expect(page.getByRole('heading', { name: 'REFUNDS' })).toBeVisible();
@@ -45,8 +56,8 @@ test('landing page, pricing and legal pages', async ({ page }) => {
 
 test('Pro dialog: plans, coming-soon state, Escape and the #pro link', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('banner').getByRole('button', { name: 'Go Pro' }).click();
-  const dialog = page.getByRole('dialog', { name: /REELSMITH PRO/ });
+  await page.getByRole('banner').getByRole('button', { name: 'Get Pro' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Reelsmith Pro' });
   await expect(dialog).toBeVisible();
   for (const plan of ['Monthly', 'Yearly', 'Lifetime']) await expect(dialog.getByRole('radio', { name: new RegExp(plan) })).toBeVisible();
   await expect(dialog.getByRole('radio', { name: /Yearly/ })).toHaveAttribute('aria-checked', 'true');
@@ -67,7 +78,7 @@ test('Pro dialog: plans, coming-soon state, Escape and the #pro link', async ({ 
 
   // Links like https://…/#pro open the dialog directly.
   await page.goto('/#pro');
-  await expect(page.getByRole('dialog', { name: /REELSMITH PRO/ })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Reelsmith Pro' })).toBeVisible();
   expect(new URL(page.url()).hash).toBe('');
 });
 
@@ -80,7 +91,7 @@ test('post kit: a title, caption and hashtags for each platform, ready to copy',
   const caption = kit.getByRole('textbox', { name: 'TikTok caption' });
   await expect(caption).toHaveValue('Hello there.\n\n#Test');
   await kit.getByRole('button', { name: 'Copy TikTok caption' }).click();
-  await expect(kit.getByRole('button', { name: 'Copy TikTok caption' })).toHaveText('✓ Copied');
+  await expect(kit.getByRole('button', { name: 'Copy TikTok caption' })).toHaveText('Copied');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Hello there.\n\n#Test');
 
   await kit.getByRole('tab', { name: 'Shorts' }).click();
@@ -205,7 +216,7 @@ test('transcribes real speech with Whisper', async ({ page }) => {
   await page.locator('input[type=file]').first().setInputFiles(path);
   await page.getByLabel('Model').selectOption('tiny');
   await page.getByLabel('Language').selectOption('en');
-  await page.getByRole('button', { name: /✨ Transcribe/ }).click();
+  await page.getByRole('button', { name: /^Transcribe/ }).click();
   await expect(page.getByRole('button', { name: /Re-transcribe/ })).toBeVisible({ timeout: 540_000 });
   const text = (await page.locator('[data-i]').allTextContents()).join(' ').toLowerCase();
   expect(text).toContain('ask not what your country can do for you');
