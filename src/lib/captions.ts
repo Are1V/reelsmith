@@ -125,11 +125,21 @@ function roundRect(ctx: Ctx, x: number, y: number, w: number, h: number, r: numb
   ctx.fill();
 }
 
-export type DrawOptions = { style: CaptionStyle; y: number; emoji: boolean };
+export type DrawOptions = {
+  style: CaptionStyle;
+  /** Centre of the caption block, as a share of the frame height (and width: 0.5 when left out). */
+  y: number;
+  x?: number;
+  emoji: boolean;
+};
 
-export function drawCaptions(ctx: Ctx, W: number, H: number, lines: Line[], t: number, opts: DrawOptions) {
+/** Where captions were drawn, in canvas pixels. */
+export type Bounds = { x: number; y: number; w: number; h: number };
+
+/** Draws the caption line at time t. Returns where it was drawn, or null when nothing is shown. */
+export function drawCaptions(ctx: Ctx, W: number, H: number, lines: Line[], t: number, opts: DrawOptions): Bounds | null {
   const line = lineAt(lines, t);
-  if (!line) return;
+  if (!line) return null;
   const { style } = opts;
   const rtl = isRTL(line.text);
 
@@ -137,7 +147,7 @@ export function drawCaptions(ctx: Ctx, W: number, H: number, lines: Line[], t: n
   const activeIdx = words.findIndex((w, i) => t >= w.start && (t < (words[i + 1]?.start ?? line.end + 0.35)));
   if (style.mode === 'word') words = activeIdx >= 0 ? [words[activeIdx]] : [];
   if (style.mode === 'reveal') words = words.filter((w) => w.start <= t + 0.02);
-  if (!words.length) return;
+  if (!words.length) return null;
 
   const px = Math.round(Math.min(W, H) * style.size);
   ctx.save();
@@ -169,18 +179,24 @@ export function drawCaptions(ctx: Ctx, W: number, H: number, lines: Line[], t: n
 
   const lineH = px * 1.22;
   const totalH = rows.length * lineH;
-  let y = H * opts.y - totalH / 2 + lineH / 2;
   const pad = px * 0.28;
+  const widths = rows.map((row) => row.reduce((n, it) => n + it.width, 0) + space * (row.length - 1));
+  const widest = Math.max(...widths);
+  // The centre the user chose, moved in just enough to keep every row inside the frame.
+  const keep = (v: number, lo: number, hi: number) => (lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v)));
+  const cx = keep(W * (opts.x ?? 0.5), widest / 2 + pad + W * 0.02, W - widest / 2 - pad - W * 0.02);
+  const cy = keep(H * opts.y, totalH / 2 + H * 0.02, H - totalH / 2 - H * 0.02);
+  let y = cy - totalH / 2 + lineH / 2;
   let emoji: string | null = null;
 
-  for (const row of rows) {
-    const width = row.reduce((n, it) => n + it.width, 0) + space * (row.length - 1);
+  rows.forEach((row, r) => {
+    const width = widths[r];
     if (style.box) {
       ctx.fillStyle = style.box;
-      roundRect(ctx, (W - width) / 2 - pad, y - lineH / 2 - pad * 0.2, width + pad * 2, lineH + pad * 0.4, px * 0.25);
+      roundRect(ctx, cx - width / 2 - pad, y - lineH / 2 - pad * 0.2, width + pad * 2, lineH + pad * 0.4, px * 0.25);
     }
     // LTR: walk left→right. RTL: start at the right edge and walk left.
-    let x = rtl ? (W + width) / 2 : (W - width) / 2;
+    let x = rtl ? cx + width / 2 : cx - width / 2;
     for (const it of row) {
       const cx = rtl ? x - it.width / 2 : x + it.width / 2;
       const isActive = style.mode !== 'line' && it.w === line.words[activeIdx];
@@ -220,12 +236,13 @@ export function drawCaptions(ctx: Ctx, W: number, H: number, lines: Line[], t: n
       x += rtl ? -(it.width + space) : it.width + space;
     }
     y += lineH;
-  }
+  });
 
   if (emoji) {
     ctx.font = `${Math.round(px * 1.3)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
     ctx.shadowBlur = 0;
-    ctx.fillText(emoji, W / 2, H * opts.y - totalH / 2 - px * 0.95);
+    ctx.fillText(emoji, cx, cy - totalH / 2 - px * 0.95);
   }
   ctx.restore();
+  return { x: cx - widest / 2 - pad, y: cy - totalH / 2 - pad * 0.2, w: widest + pad * 2, h: totalH + pad * 0.4 };
 }

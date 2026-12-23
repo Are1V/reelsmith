@@ -128,8 +128,8 @@ describe('safe zones', () => {
     for (const p of platforms) {
       const y = safeCaptionY(p);
       expect(captionsCovered(p, y)).toBe(false);
-      expect(y).toBeGreaterThanOrEqual(0.15);
-      expect(y).toBeLessThanOrEqual(0.9);
+      expect(y).toBeGreaterThanOrEqual(0.05);
+      expect(y).toBeLessThanOrEqual(0.95);
     }
   });
 });

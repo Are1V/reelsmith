@@ -1,4 +1,4 @@
-import { CaseUpper, FaceSlightlySmiling } from 'lucide-react';
+import { CaseUpper, FaceSlightlySmiling, RotateCcw } from 'lucide-react';
 import { HIGHLIGHT_COLORS, STYLES, type CaptionTweaks } from '../lib/captions';
 import { ProBadge as Pro, Switch } from './ui';
 
@@ -14,6 +14,7 @@ type Props = {
   onCaptionY(v: number): void;
   onEmoji(v: boolean): void;
   onTweaks(t: CaptionTweaks): void;
+  onResetPosition(): void;
   /** Opens the Pro dialog; `feature` names what was locked. */
   onUpgrade(feature: string): void;
 };
@@ -66,11 +67,11 @@ export default function StylePanel(p: Props) {
         <div className="grid grid-cols-2 gap-3">
           <label className="text-xs text-muted">
             Size · {Math.round(p.tweaks.scale * 100)}%
-            <input type="range" className="w-full" min={0.6} max={1.6} step={0.05} value={p.tweaks.scale} onChange={(e) => p.onTweaks({ ...p.tweaks, scale: +e.target.value })} />
+            <input type="range" className="w-full" min={0.5} max={2.5} step={0.05} value={p.tweaks.scale} onChange={(e) => p.onTweaks({ ...p.tweaks, scale: +e.target.value })} />
           </label>
           <label className="text-xs text-muted">
             Position
-            <input type="range" className="w-full" min={0.15} max={0.9} step={0.01} value={p.captionY} onChange={(e) => p.onCaptionY(+e.target.value)} />
+            <input type="range" className="w-full" min={0.05} max={0.95} step={0.01} value={p.captionY} onChange={(e) => p.onCaptionY(+e.target.value)} />
           </label>
         </div>
 
@@ -115,6 +116,14 @@ export default function StylePanel(p: Props) {
           >
             <FaceSlightlySmiling className="h-4 w-4" aria-hidden />
             Auto-emoji {!p.isPro && <Pro />}
+          </button>
+          <button
+            onClick={p.onResetPosition}
+            className="ml-auto flex h-8 items-center gap-1.5 rounded-lg border border-line bg-panel-2 px-2.5 text-xs font-medium text-muted transition-colors hover:text-white"
+            title="Put the captions back in the centre, at the default height"
+          >
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden />
+            Reset position
           </button>
         </div>
       </div>

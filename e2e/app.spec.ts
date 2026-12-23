@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { TEST_DEMO_KEY } from './demo-key';
 import { files, makeVideo, probe } from './media';
@@ -172,6 +173,113 @@ test('safe-zone guides warn when captions sit under the platform UI', async ({ p
   // The guides only apply to vertical video.
   await page.getByRole('radio', { name: '16:9' }).click();
   await expect(guides).toBeHidden();
+});
+
+test('captions can be dragged anywhere and resized from their corner', async ({ page }) => {
+  await open(page, files().audio);
+  const preview = page.getByTestId('preview');
+  // "um this is a test." is on screen at 3.7 s.
+  await page.evaluate(() => {
+    const v = document.querySelector('video')!;
+    v.pause();
+    v.currentTime = 3.7;
+  });
+  await expect(preview).toHaveAttribute('data-captions', /^\d+ \d+ \d+ \d+$/);
+  const box = async () => (await preview.getAttribute('data-captions'))!.split(' ').map(Number);
+  const r = (await preview.boundingBox())!;
+
+  // Grab the middle of the captions and drag them up and to the left.
+  const before = await preview.getAttribute('data-captions');
+  const [x, y, w, h] = await box();
+  await page.mouse.move(r.x + x + w / 2, r.y + y + h / 2);
+  await page.mouse.down();
+  await page.mouse.move(r.x + x + w / 2 - 30, r.y + y + h / 2 - 150, { steps: 10 });
+  await page.mouse.up();
+  const position = page.getByLabel('Position', { exact: true });
+  expect(Number(await position.inputValue())).toBeLessThan(0.6);
+  await expect(preview).not.toHaveAttribute('data-captions', before!);
+
+  // Make them bigger from the corner handle.
+  const [x2, y2, w2, h2] = await box();
+  await page.mouse.move(r.x + x2 + w2, r.y + y2 + h2);
+  await page.mouse.down();
+  await page.mouse.move(r.x + x2 + w2 + 60, r.y + y2 + h2 + 40, { steps: 10 });
+  await page.mouse.up();
+  await expect(page.getByText(/^Size · (1[1-9]\d|2\d\d)%$/)).toBeVisible();
+
+  await page.getByRole('button', { name: 'Reset position' }).click();
+  await expect(position).toHaveValue('0.72');
+});
+
+test('captions translate into another language, can be edited, and export as subtitles', async ({ page }) => {
+  // Stand in for the browser's built-in translator, so no model needs downloading.
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'Translator', {
+      configurable: true,
+      value: {
+        availability: async () => 'available',
+        create: async ({ targetLanguage }: { targetLanguage: string }) => ({ translate: async (t: string) => `[${targetLanguage}] ${t}`, destroy() {} }),
+      },
+    });
+  });
+  await open(page, files().audio);
+  const srt = async () => {
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: '.SRT' }).click();
+    const d = await download;
+    return { name: d.suggestedFilename(), text: fs.readFileSync((await d.path())!, 'utf8') };
+  };
+
+  const panel = page.getByTestId('translate');
+  await expect(panel.getByLabel('Translate from')).toHaveValue('en'); // guessed from the transcript
+  await panel.getByLabel('Translate to').selectOption('es');
+  await expect(panel).toContainText("browser's built-in translator");
+  await panel.getByRole('button', { name: 'Translate captions' }).click();
+  await expect(panel.getByRole('switch')).toHaveAttribute('aria-checked', 'true');
+
+  let file = await srt();
+  expect(file.name).toMatch(/\.es\.srt$/);
+  expect(file.text).toContain('[es] Hello there.');
+  expect(file.text).not.toContain('um');
+
+  await panel.getByText(/Edit the Spanish captions/).click();
+  await panel.getByLabel('Translation of sentence 1').fill('Hola a todos.');
+  file = await srt();
+  expect(file.text).toContain('Hola a todos.');
+
+  // Back to the original words.
+  await panel.getByRole('switch').click();
+  file = await srt();
+  expect(file.name).not.toContain('.es.');
+  expect(file.text).toContain('Hello there.');
+  expect(file.text).not.toContain('[es]');
+});
+
+test('pasting a YouTube link explains how to start from your own video', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => {
+    const data = new DataTransfer();
+    data.setData('text/plain', 'https://www.youtube.com/watch?v=abc123');
+    window.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data }));
+  });
+  await expect(page.getByRole('status')).toContainText('YouTube Studio');
+});
+
+// Real translation with the downloadable NLLB-200 model (~900 MB), only on request: E2E_TRANSLATE=1 npm run test:e2e
+test('translates with the on-device NLLB model', async ({ page }) => {
+  test.skip(!process.env.E2E_TRANSLATE, 'set E2E_TRANSLATE=1 to run (downloads about 900 MB)');
+  test.setTimeout(900_000);
+  // No built-in translator: the downloadable model does the work.
+  await page.addInitScript(() => Object.defineProperty(window, 'Translator', { configurable: true, value: undefined }));
+  await open(page, files().audio);
+  const panel = page.getByTestId('translate');
+  await panel.getByLabel('Translate to').selectOption('fa');
+  await panel.getByRole('button', { name: 'Download model and translate' }).click();
+  await expect(panel.getByRole('switch')).toBeVisible({ timeout: 840_000 });
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: '.SRT' }).click();
+  const text = fs.readFileSync((await (await download).path())!, 'utf8');
+  expect(text).toMatch(/[\u0600-\u06FF]{3,}/); // Persian script
 });
 
 test('jump cuts remove pauses and fillers from the exported video', async ({ page }) => {

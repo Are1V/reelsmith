@@ -10,6 +10,7 @@ import { heatmap, scoreSentences, suggestClips } from '../lib/hookRadar';
 import { buildPostKit, kitToText } from '../lib/postKit';
 import { loadProject, projectKey, saveProject } from '../lib/projects';
 import { SAFE_ZONES, captionsCovered, safeCaptionY, type ZonePlatform } from '../lib/safeZones';
+import { translatedWords, type Translation } from '../lib/translate';
 import type { LogoOptions, Scene, TitleOptions } from '../lib/scene';
 import { buildLines, download, formatTime, parseSubtitles, toSRT, toTXT, toVTT } from '../lib/subtitles';
 import { transcribe } from '../lib/transcriber';
@@ -22,6 +23,7 @@ import PhonePreview from './PhonePreview';
 import PostKitPanel from './PostKit';
 import SourcePlayer from './SourcePlayer';
 import StylePanel from './StylePanel';
+import TranslatePanel from './TranslatePanel';
 import Transcript from './Transcript';
 
 const LANGUAGES: [string, string][] = [
@@ -99,6 +101,9 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
   const [tweaks, setTweaks] = useState<CaptionTweaks>({ scale: 1, color: null, upper: null });
   const [captionsOn, setCaptionsOn] = useState(true);
   const [captionY, setCaptionY] = useState(0.72);
+  const [captionX, setCaptionX] = useState(0.5);
+  const [translation, setTranslation] = useState<Translation | null>(null);
+  const [showTranslation, setShowTranslation] = useState(true);
   const [emoji, setEmoji] = useState(false);
   const [hd, setHd] = useState(false);
   const [exporting, setExporting] = useState<{ pct: number; label: string } | null>(null);
@@ -141,6 +146,10 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
           history.reset(saved.words);
           setOpts(saved.opts);
           if (saved.cutOpts) setCutOpts(saved.cutOpts);
+          if (saved.translation) {
+            setTranslation(saved.translation);
+            setShowTranslation(saved.showTranslation ?? true);
+          }
           if (saved.title) {
             setTitle(saved.title);
             setTitleOn(!!saved.title.text);
@@ -175,11 +184,23 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
   useEffect(() => {
     if (phase !== 'done' || !words.length) return;
     const id = setTimeout(
-      () => void saveProject({ key: projectKey(file), name: file.name, savedAt: Date.now(), duration, words, opts, cutOpts, title }),
+      () =>
+        void saveProject({
+          key: projectKey(file),
+          name: file.name,
+          savedAt: Date.now(),
+          duration,
+          words,
+          opts,
+          cutOpts,
+          title,
+          translation: translation ?? undefined,
+          showTranslation,
+        }),
       600,
     );
     return () => clearTimeout(id);
-  }, [words, phase, file, duration, opts, cutOpts, title]);
+  }, [words, phase, file, duration, opts, cutOpts, title, translation, showTranslation]);
 
   // 3. Playhead clock; skips cut-out parts and loops the selected clip.
   const segRef = useRef<Segment[]>([]);
@@ -274,6 +295,7 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
   const start = () => {
     if (!audio.current || !env) return;
     history.reset([]);
+    setTranslation(null);
     setClip(null);
     setError('');
     setPhase('transcribing');
@@ -319,6 +341,7 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
     }
     cancelRef.current();
     history.reset(parsed);
+    setTranslation(null);
     setClip(null);
     setError('');
     setPhase('done');
@@ -334,9 +357,18 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
   const style = useMemo(() => customize(STYLES.find((s) => s.id === styleId)!, tweaks), [styleId, tweaks]);
   // Captions and subtitle files only contain the words that survive the cuts.
   const heard = useMemo(() => keptWords(words, cutOpts), [words, cutOpts]);
-  const lines = useMemo(() => buildLines(heard, Math.max(8, Math.round(style.maxChars / tweaks.scale))), [heard, style.maxChars, tweaks.scale]);
-  const subtitleLines = useMemo(() => buildLines(heard, 42, 5), [heard]);
-  const captions = captionsOn ? { style, y: captionY, emoji: emoji && isPro } : null;
+  // What the captions, subtitle files and post kit say: the transcript, or its translation.
+  const translated = !!translation && showTranslation;
+  const captionWords = useMemo(
+    () => (translation && showTranslation ? translatedWords(translation.cues, heard, translation.to) : heard),
+    [translation, showTranslation, heard],
+  );
+  const lines = useMemo(
+    () => buildLines(captionWords, Math.max(8, Math.round(style.maxChars / tweaks.scale))),
+    [captionWords, style.maxChars, tweaks.scale],
+  );
+  const subtitleLines = useMemo(() => buildLines(captionWords, 42, 5), [captionWords]);
+  const captions = captionsOn ? { style, x: captionX, y: captionY, emoji: emoji && isPro } : null;
 
   const range = clip ?? { start: 0, end: duration };
   const segments = useMemo(
@@ -405,22 +437,23 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
 
   // Headline idea: the Hook Radar title for this clip, else the clip's opening sentence.
   const suggestedTitle = useMemo(() => {
-    const hit = radar.suggestions.find((s) => (clip ? Math.abs(s.start - clip.start) < 0.5 : true));
+    // Hook Radar's titles are in the spoken language: with translated captions, use the translation.
+    const hit = !translated && radar.suggestions.find((s) => (clip ? Math.abs(s.start - clip.start) < 0.5 : true));
     if (hit) return hit.title;
     const from = clip?.start ?? 0;
     const to = clip?.end ?? Infinity;
-    const first = heard.filter((w) => w.start >= from - 0.2 && w.start < to && !isFiller(w.text)).slice(0, 14);
-    const end = first.findIndex((w) => /[.!?؟]$/.test(w.text));
+    const first = captionWords.filter((w) => w.start >= from - 0.2 && w.start < to && !isFiller(w.text)).slice(0, 14);
+    const end = first.findIndex((w) => /[.!?؟。！？]$/.test(w.text));
     const text = first.slice(0, end >= 0 ? end + 1 : first.length).map((w) => w.text).join(' ');
     return text || null;
-  }, [clip, radar.suggestions, heard]);
+  }, [clip, radar.suggestions, captionWords, translated]);
 
   // Post kit for the selected clip (or the whole video), from the words that survive the cuts.
   const kit = useMemo(() => {
-    if (phase !== 'done' || !heard.length) return null;
-    const inClip = heard.filter((w) => w.end > range.start && w.start < range.end);
-    return buildPostKit(inClip, heard, titleOn ? title.text : '');
-  }, [phase, heard, range.start, range.end, titleOn, title.text]);
+    if (phase !== 'done' || !captionWords.length) return null;
+    const inClip = captionWords.filter((w) => w.end > range.start && w.start < range.end);
+    return buildPostKit(inClip, captionWords, titleOn ? title.text : '');
+  }, [phase, captionWords, range.start, range.end, titleOn, title.text]);
 
   const share = async () => {
     if (!shareable) return;
@@ -463,7 +496,7 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
       // A batch also gets one text file with a ready-to-post caption for every clip.
       if (clips.length > 1) {
         const kits = clips.map((c, i) =>
-          kitToText(buildPostKit(heard.filter((w) => w.end > c.start && w.start < c.end), heard), `Clip ${i + 1} · ${formatTime(c.start)}–${formatTime(c.end)}`),
+          kitToText(buildPostKit(captionWords.filter((w) => w.end > c.start && w.start < c.end), captionWords), `Clip ${i + 1} · ${formatTime(c.start)}–${formatTime(c.end)}`),
         );
         download(`${base}_post-kits.txt`, kits.join('\n'));
       }
@@ -685,7 +718,24 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
         {/* Right rail: preview, style, export */}
         <aside className={`flex flex-col gap-4 lg:sticky lg:top-[72px] lg:max-h-[calc(100vh-88px)] lg:self-start lg:overflow-y-auto lg:pr-1 ${on('style', 'export')}`}>
           <div className="card p-4">
-            <PhonePreview videoRef={videoRef} dims={dims} aspect={aspect} cropX={cropX} scene={scene} segments={segments} guides={guides} />
+            <PhonePreview
+              videoRef={videoRef}
+              dims={dims}
+              aspect={aspect}
+              cropX={cropX}
+              scene={scene}
+              segments={segments}
+              guides={guides}
+              captionScale={tweaks.scale}
+              onCaptionMove={(x, y) => {
+                setCaptionX(x);
+                setCaptionY(y);
+              }}
+              onCaptionScale={(scale) => setTweaks((t) => ({ ...t, scale: Math.round(scale * 100) / 100 }))}
+            />
+            {captionsOn && words.length > 0 && (
+              <p className="mt-2 text-center text-[11px] text-muted">Drag the captions to move them. Drag their corner, or pinch, to resize.</p>
+            )}
             <div className="mt-4 grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="Aspect ratio">
               {(['9:16', '1:1', '4:5', '16:9'] as Aspect[]).map((a) => (
                 <button
@@ -742,8 +792,28 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
             onCaptionY={setCaptionY}
             onEmoji={setEmoji}
             onTweaks={setTweaks}
+            onResetPosition={() => {
+              setCaptionX(0.5);
+              setCaptionY(aspect === '16:9' ? 0.85 : 0.72);
+            }}
             onUpgrade={onUpgrade}
           />
+
+          {phase === 'done' && heard.length > 0 && (
+            <TranslatePanel
+              heard={heard}
+              spokenLanguage={opts.language}
+              translation={translation}
+              show={showTranslation}
+              onTranslation={(t) => {
+                setTranslation(t);
+                setShowTranslation(true);
+                if (t) track('Captions translated', { from: t.from, to: t.to, engine: t.engine });
+              }}
+              onEdit={setTranslation}
+              onShow={setShowTranslation}
+            />
+          )}
 
           <OverlayPanel
             isPro={isPro}
@@ -794,9 +864,10 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
             onCancel={() => abortRef.current?.abort()}
             onSubtitles={(k) => {
               track('Subtitle file', { format: k });
-              if (k === 'srt') download(`${base}.srt`, toSRT(subtitleLines));
-              else if (k === 'vtt') download(`${base}.vtt`, toVTT(subtitleLines), 'text/vtt');
-              else download(`${base}.txt`, toTXT(words));
+              const name = translated ? `${base}.${translation!.to}` : base;
+              if (k === 'srt') download(`${name}.srt`, toSRT(subtitleLines));
+              else if (k === 'vtt') download(`${name}.vtt`, toVTT(subtitleLines), 'text/vtt');
+              else download(`${name}.txt`, toTXT(translated ? captionWords : words));
             }}
             onShare={() => void share()}
             onUpgrade={onUpgrade}

@@ -4,6 +4,7 @@
  */
 import type { CutOptions } from './cuts';
 import type { TitleOptions } from './scene';
+import type { Translation } from './translate';
 import type { TranscribeOptions, Word } from './types';
 
 export type SavedProject = {
@@ -15,6 +16,9 @@ export type SavedProject = {
   opts: TranscribeOptions;
   cutOpts?: CutOptions;
   title?: TitleOptions;
+  /** Translated captions, and whether they are shown instead of the transcript. */
+  translation?: Translation;
+  showTranslation?: boolean;
 };
 
 const DB = 'reelsmith';

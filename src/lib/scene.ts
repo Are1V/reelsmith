@@ -4,7 +4,7 @@
  * Like the captions, the preview and the exporter share this code.
  */
 import { SAMPLE_RATE } from './audio';
-import { drawCaptions, isRTL, type DrawOptions } from './captions';
+import { drawCaptions, isRTL, type Bounds, type DrawOptions } from './captions';
 import type { Line } from './types';
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
@@ -234,11 +234,12 @@ function drawLogo(ctx: Ctx, W: number, H: number, logo: LogoOptions) {
 
 /**
  * Draw the overlays for source time t. `progress` is how far through the (cut) clip
- * we are, 0..1.
+ * we are, 0..1. Returns where the captions were drawn (the preview makes them draggable).
  */
-export function drawOverlays(ctx: Ctx, W: number, H: number, scene: Scene, t: number, progress: number) {
-  if (scene.captions) drawCaptions(ctx, W, H, scene.lines, t, scene.captions);
+export function drawOverlays(ctx: Ctx, W: number, H: number, scene: Scene, t: number, progress: number): Bounds | null {
+  const captions = scene.captions ? drawCaptions(ctx, W, H, scene.lines, t, scene.captions) : null;
   if (scene.title?.text.trim()) drawTitle(ctx, W, H, scene.title);
   if (scene.logo) drawLogo(ctx, W, H, scene.logo);
   if (scene.progress) drawProgress(ctx, W, H, scene.progress, progress);
+  return captions;
 }

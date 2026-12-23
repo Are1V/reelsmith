@@ -5,6 +5,7 @@ import {
   Clock,
   CloudOff,
   Download,
+  ExternalLink,
   Languages,
   LayoutTemplate,
   Lock,
@@ -43,8 +44,8 @@ const STEPS: [string, string][] = [
 const FEATURES: [LucideIcon, string, string][] = [
   [Radar, 'Hook Radar', 'Every sentence is scored for energy, pace and hook language, so the strongest moments come first, with the reasons shown.'],
   [Scissors, 'Jump cuts in one click', 'Remove long pauses and filler words like “um” automatically. Audio, captions and preview all follow the cuts.'],
-  [Captions, 'Animated captions', 'Eight caption styles, exported exactly as previewed. Reframe to 9:16, 1:1, 4:5 or 16:9.'],
-  [Languages, '90+ languages', 'Subtitles in the language you speak, with correct right-to-left layout for Arabic, Persian, Urdu and Hebrew.'],
+  [Captions, 'Animated captions', 'Eight styles you can drag anywhere and resize, like in a video editor, exported exactly as previewed. Reframe to 9:16, 1:1, 4:5 or 16:9.'],
+  [Languages, 'Transcribe and translate', 'Subtitles in 90+ spoken languages, translated into 59 on your device, with correct right-to-left layout for Arabic, Persian, Pashto and Urdu.'],
   [Megaphone, 'Post kit', 'A title, caption and hashtags for TikTok, Reels and Shorts, written from what was actually said in the clip.'],
   [LayoutTemplate, 'Safe-zone guides', 'See where each app places its buttons and text, so your captions never end up underneath them.'],
 ];
@@ -77,6 +78,7 @@ const FREE = [
   'Unlimited transcription in 90+ languages',
   'Unlimited clips, never a watermark',
   'Jump cuts for pauses and filler words',
+  'Caption translation into 59 languages',
   'Post kit and safe-zone guides',
   '3 caption styles, 720p export',
   'Hook Radar heatmap and top pick',
@@ -92,7 +94,7 @@ const FAQ: [string, string][] = [
   ['How long can my video be?', 'As long as your device can hold in memory, usually up to about 2 GB. The first transcription downloads the AI model (40–250 MB) once; after that it is cached.'],
   ['I already have subtitles. Do I need to transcribe?', 'No. Choose “Import subtitles” in the editor to load an .srt or .vtt file, then style, cut and export as usual.'],
   ['Can I cancel Pro?', 'Anytime. Monthly and yearly plans are subscriptions you can cancel from the link in your receipt email. Lifetime is a single payment. Every plan comes with a 14-day money-back guarantee.'],
-  ['Can I paste a YouTube link?', 'No. Downloading YouTube videos breaks their terms of service, so Reelsmith works with your own video files.'],
+  ['Can I paste a YouTube link?', "Not to download it: YouTube's terms don't allow other apps to download its videos, and app stores remove apps that do. If the video is yours, download it in YouTube Studio (Content, then Options, then Download) and open the file in Reelsmith."],
 ];
 
 const ago = (t: number) => {
@@ -118,11 +120,24 @@ export default function Landing({ onFile, onUpgrade }: Props) {
   const [recent, setRecent] = useState<SavedProject[]>([]);
   const [plan, setPlan] = useState<PlanId>(DEFAULT_PLAN);
   const [iosHelp, setIosHelp] = useState(false);
+  const [youtube, setYoutube] = useState(false);
   const install = useInstall();
   const shown = planById(plan);
 
   useEffect(() => {
     void recentProjects().then(setRecent);
+  }, []);
+
+  // Someone pasting a YouTube link gets the way that works: their own file, from YouTube Studio.
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      if (/(youtube\.com\/(watch|shorts|live)|youtu\.be\/)/i.test(e.clipboardData?.getData('text') ?? '')) {
+        setYoutube(true);
+        track('YouTube link pasted');
+      }
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
   }, []);
 
   const pick = (files: FileList | null, source: FileSource) => {
@@ -190,6 +205,34 @@ export default function Landing({ onFile, onUpgrade }: Props) {
               </li>
             ))}
           </ul>
+
+          {youtube ? (
+            <div className="rise mt-5 rounded-xl border border-line bg-panel p-4 text-sm" role="status">
+              <div className="flex items-start justify-between gap-3">
+                <p className="font-medium">Starting from a YouTube video?</p>
+                <button className="btn-quiet h-7 w-7 shrink-0 !p-0" onClick={() => setYoutube(false)} aria-label="Close">
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <p className="mt-1 text-muted">
+                Reelsmith edits video files on your device. YouTube's terms don't allow other apps to download its videos, and app stores remove apps that
+                do. If the video is yours, it takes a minute:
+              </p>
+              <ol className="mt-2 list-decimal space-y-1 pl-5 text-muted">
+                <li>In YouTube Studio, open Content.</li>
+                <li>Next to the video, choose Options, then Download.</li>
+                <li>Open the downloaded file here.</li>
+              </ol>
+              <a className="mt-2 inline-flex items-center gap-1 text-hot hover:underline" href="https://support.google.com/youtube/answer/56100" target="_blank" rel="noreferrer">
+                YouTube's guide to downloading your videos
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+              </a>
+            </div>
+          ) : (
+            <button className="mt-4 text-sm text-muted underline-offset-4 hover:text-white hover:underline" onClick={() => setYoutube(true)}>
+              Working from a YouTube link?
+            </button>
+          )}
 
           {recent.length > 0 && (
             <div className="mt-8">

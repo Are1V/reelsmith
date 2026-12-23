@@ -50,9 +50,15 @@ speech recognition and video encoding itself. Reelsmith is what that looks like.
   keep viewers watching. Pro adds your logo, remembered across projects.
 - **Import subtitles**: already have an `.srt`/`.vtt`? Load it instead of transcribing.
 - **One-click reframe**: 9:16, 1:1, 4:5 or 16:9. Drag the crop window on the source to choose the framing.
-- **8 animated caption styles**: karaoke, highlighter, one-word pop, neon, reveal, bubble… with adjustable size,
-  position, highlight colour and caps. The preview and the export use the *same* canvas renderer, so what you see is
+- **8 animated caption styles**: karaoke, highlighter, one-word pop, neon, reveal, bubble… Drag the captions anywhere
+  on the preview (they snap to the centre) and resize them from the corner handle or with a pinch, like in a video
+  editor. Highlight colour and caps too. The preview and the export use the *same* canvas renderer, so what you see is
   exactly what you get.
+- **Translate the captions** into any of 59 languages, on the device: Chrome's built-in translator when it covers the
+  pair, otherwise Meta's [NLLB-200](https://huggingface.co/facebook/nllb-200-distilled-600M) model (a one-time ~900 MB
+  download, then offline), which includes Dari, Pashto, Persian, Urdu, Arabic and Kurdish. Translated words follow the
+  speaker's voice (and survive jump cuts), every sentence can be edited, and `.srt` / `.vtt` files export in the new
+  language.
 - **90+ languages + translation to English**, with correct right-to-left layout and Arabic-script shaping
   (bundled [Vazirmatn](https://github.com/rastikerdar/vazirmatn) font).
 - **Exports**: MP4 (H.264 + AAC) with burned-in captions, plus `.srt`, `.vtt` and `.txt`. On phones, a share
@@ -74,6 +80,13 @@ speech recognition and video encoding itself. Reelsmith is what that looks like.
   (see [Analytics](#analytics-optional)), and even then never file names or transcripts. See [Security](#security).
 
 <p align="center"><img src="docs/caption-styles.png" alt="All caption styles in English, Persian and Arabic" width="900" /></p>
+
+### Why there's no "paste a YouTube link"
+
+YouTube's terms don't allow other apps to download its videos, Apple's App Store guideline 5.2.3 rejects apps that
+download from YouTube, and Google Play removes them. It would also need a paid server that YouTube keeps blocking.
+Reelsmith works with your own files instead: if the video is yours, download it from YouTube Studio
+(Content → Options → Download) and open it. Pasting a YouTube link into Reelsmith shows these steps.
 
 ## How it works
 
@@ -104,6 +117,9 @@ speech recognition and video encoding itself. Reelsmith is what that looks like.
 | [`src/lib/exporter.ts`](src/lib/exporter.ts) | Segment-by-segment decode → crop → overlay → encode via Mediabunny, with sample-accurate audio splicing; WASM AAC fallback |
 | [`src/lib/history.ts`](src/lib/history.ts) | Undo/redo |
 | [`src/lib/projects.ts`](src/lib/projects.ts) | Transcript autosave/restore in IndexedDB |
+| [`src/lib/translate.ts`](src/lib/translate.ts) | Caption translation: sentences, engine choice, words timed to the voice |
+| [`src/lib/translate.worker.ts`](src/lib/translate.worker.ts) | NLLB-200 in a worker (on the device) |
+| [`src/lib/languages.ts`](src/lib/languages.ts) | The 59 translation languages and a guess of the spoken one |
 | [`src/lib/postKit.ts`](src/lib/postKit.ts) | Post kit: hook, supporting line and TF-IDF hashtags (phrases, names, RTL) per platform |
 | [`src/lib/safeZones.ts`](src/lib/safeZones.ts) | TikTok / Reels / Shorts UI zones, drawn over the preview |
 | [`public/sw.js`](public/sw.js) | Offline service worker and the share target (production builds only) |
@@ -185,6 +201,7 @@ npm run build      # static site in dist/
 npm test                          # unit tests (Vitest): cuts, subtitles, Hook Radar, geometry, audio, undo…
 npm run test:e2e                  # browser tests (Playwright + Google Chrome) against the production build
 E2E_WHISPER=1 npm run test:e2e    # also transcribe real speech with Whisper (downloads ~40 MB)
+E2E_TRANSLATE=1 npm run test:e2e  # also translate with the NLLB-200 model (downloads ~900 MB)
 ```
 
 The browser tests generate their own media (voiced bursts with known pauses and an "um"), then check the
