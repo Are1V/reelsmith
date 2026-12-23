@@ -48,6 +48,8 @@ jobs:
           VITE_PRICE_LIFETIME: ${{ vars.VITE_PRICE_LIFETIME }}
           VITE_LS_STORE_ID: ${{ vars.VITE_LS_STORE_ID }}
           VITE_LS_PRODUCT_IDS: ${{ vars.VITE_LS_PRODUCT_IDS }}
+          # SHA-256 of a private demo key that unlocks Pro (for you and app-store reviewers). Empty = no demo key.
+          VITE_DEMO_KEY_SHA256: ${{ vars.VITE_DEMO_KEY_SHA256 }}
           # Optional cookieless analytics. Empty = none.
           VITE_PLAUSIBLE_DOMAIN: ${{ vars.VITE_PLAUSIBLE_DOMAIN }}
           VITE_PLAUSIBLE_SRC: ${{ vars.VITE_PLAUSIBLE_SRC }}

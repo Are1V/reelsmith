@@ -16,6 +16,8 @@ interface ImportMetaEnv {
   readonly VITE_PRICE_LIFETIME?: string;
   readonly VITE_LS_STORE_ID?: string;
   readonly VITE_LS_PRODUCT_IDS?: string;
+  /** SHA-256 of the demo key in capital letters: unlocks Pro for testing and app-store reviewers. */
+  readonly VITE_DEMO_KEY_SHA256?: string;
   // Analytics (optional, cookieless)
   readonly VITE_PLAUSIBLE_DOMAIN?: string;
   readonly VITE_PLAUSIBLE_SRC?: string;

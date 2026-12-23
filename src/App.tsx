@@ -9,7 +9,7 @@ import Workspace from './components/Workspace';
 import ProModal from './components/ProModal';
 import { track } from './lib/analytics';
 import { onLaunchFiles, takeSharedFile } from './lib/inbox';
-import { hasStoredLicense, revalidate } from './lib/pro';
+import { activate, hasStoredLicense, revalidate } from './lib/pro';
 
 const LEGAL = ['privacy', 'terms', 'refunds'];
 const NAV = [
@@ -29,7 +29,7 @@ export type FileSource = 'picker' | 'drop' | 'share' | 'open-with';
 export default function App() {
   const [file, setFile] = useState<File | null>(null);
   const [isPro, setPro] = useState(hasStoredLicense);
-  const [pro, setProDialog] = useState<{ plan?: PlanId } | null>(null);
+  const [pro, setProDialog] = useState<{ plan?: PlanId; message?: string } | null>(null);
   const [legal, setLegal] = useState(legalAnchor);
   const [notice, setNotice] = useState('');
 
@@ -53,9 +53,28 @@ export default function App() {
     setProDialog({ plan });
   }, []);
 
-  // #privacy, #terms and #refunds show the legal pages; #pro opens the Pro dialog (for links in posts and emails).
+  // #privacy, #terms and #refunds show the legal pages; #pro opens the Pro dialog (for links in posts and emails);
+  // #license=KEY activates a license or demo key, so a phone needs a tap instead of typing it.
   useEffect(() => {
     const onHash = () => {
+      if (location.hash.startsWith('#license=')) {
+        const raw = location.hash.slice('#license='.length);
+        let key = raw;
+        try {
+          key = decodeURIComponent(raw);
+        } catch {
+          // A malformed %-sequence: use the text as it is.
+        }
+        // Out of the address bar and history at once.
+        history.replaceState(null, '', location.pathname + location.search);
+        activate(key)
+          .then(() => {
+            setPro(true);
+            setProDialog({});
+          })
+          .catch((e: unknown) => setProDialog({ message: e instanceof Error ? e.message : 'That key could not be activated.' }));
+        return;
+      }
       if (location.hash === '#pro') {
         history.replaceState(null, '', location.pathname + location.search);
         openPro('link');
@@ -142,7 +161,7 @@ export default function App() {
         )}
       </div>
 
-      {pro && <ProModal isPro={isPro} plan={pro.plan} onChange={setPro} onClose={() => setProDialog(null)} />}
+      {pro && <ProModal isPro={isPro} plan={pro.plan} message={pro.message} onChange={setPro} onClose={() => setProDialog(null)} />}
     </div>
   );
 }

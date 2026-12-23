@@ -2,7 +2,7 @@ import { Check, Star, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { CAN_BUY, PLANS, REPO_URL, planById, type PlanId } from '../config';
 import { track } from '../lib/analytics';
-import { activate, deactivate } from '../lib/pro';
+import { DEMO_KEYS, activate, deactivate, isDemoLicense } from '../lib/pro';
 
 export const PRO_FEATURES = [
   '5 more caption styles and custom colours',
@@ -13,9 +13,16 @@ export const PRO_FEATURES = [
   'Auto-emoji captions',
 ];
 
-type Props = { isPro: boolean; plan?: PlanId; onChange(v: boolean): void; onClose(): void };
+type Props = {
+  isPro: boolean;
+  plan?: PlanId;
+  /** A note to show first, e.g. the result of a license link. */
+  message?: string;
+  onChange(v: boolean): void;
+  onClose(): void;
+};
 
-export default function ProModal({ isPro, plan: initial, onChange, onClose }: Props) {
+export default function ProModal({ isPro, plan: initial, message, onChange, onClose }: Props) {
   const [planId, setPlanId] = useState<PlanId>(planById(initial).id);
   const [key, setKey] = useState('');
   const [busy, setBusy] = useState(false);
@@ -33,7 +40,7 @@ export default function ProModal({ isPro, plan: initial, onChange, onClose }: Pr
     setError('');
     try {
       await activate(key);
-      track('License activated');
+      track('License activated', { kind: isDemoLicense() ? 'demo' : 'purchase' });
       onChange(true);
       onClose();
     } catch (e) {
@@ -42,6 +49,32 @@ export default function ProModal({ isPro, plan: initial, onChange, onClose }: Pr
       setBusy(false);
     }
   };
+
+  const keyForm = (
+    <>
+      <div className="flex gap-2">
+        <input
+          id="license-key"
+          className="select min-w-0 flex-1 font-mono"
+          placeholder="XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX"
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          value={key}
+          onChange={(e) => setKey(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && key && !busy && submit()}
+        />
+        <button className="btn-ghost" disabled={!key || busy} onClick={submit}>
+          {busy ? 'Checking…' : 'Activate'}
+        </button>
+      </div>
+      {error && (
+        <p className="mt-2 text-xs text-hot" role="alert">
+          {error}
+        </p>
+      )}
+    </>
+  );
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-black/70 p-4 pb-safe sm:items-center" onClick={onClose}>
@@ -58,9 +91,19 @@ export default function ProModal({ isPro, plan: initial, onChange, onClose }: Pr
           </button>
         </div>
 
+        {message && (
+          <p className="mt-4 rounded-lg border border-line bg-panel-2 p-3 text-sm text-zinc-200" role="status">
+            {message}
+          </p>
+        )}
+
         {isPro ? (
           <>
-            <p className="mt-5 rounded-lg border border-line bg-panel-2 p-3 text-sm text-zinc-300">Pro is active on this device. Thank you for supporting Reelsmith.</p>
+            <p className="mt-5 rounded-lg border border-line bg-panel-2 p-3 text-sm text-zinc-300">
+              {isDemoLicense()
+                ? 'Pro is active on this device with a demo key. Every Pro feature is unlocked for testing.'
+                : 'Pro is active on this device. Thank you for supporting Reelsmith.'}
+            </p>
             <button
               className="btn-ghost mt-4 w-full"
               onClick={() => {
@@ -69,7 +112,7 @@ export default function ProModal({ isPro, plan: initial, onChange, onClose }: Pr
                 onClose();
               }}
             >
-              Remove the license from this device
+              {isDemoLicense() ? 'Remove the demo key from this device' : 'Remove the license from this device'}
             </button>
           </>
         ) : (
@@ -148,28 +191,19 @@ export default function ProModal({ isPro, plan: initial, onChange, onClose }: Pr
                 <label className="label mb-2 block" htmlFor="license-key">
                   Already bought? Enter your license key
                 </label>
-                <div className="flex gap-2">
-                  <input
-                    id="license-key"
-                    className="select min-w-0 flex-1 font-mono"
-                    placeholder="XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX"
-                    autoComplete="off"
-                    autoCapitalize="characters"
-                    spellCheck={false}
-                    value={key}
-                    onChange={(e) => setKey(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && key && !busy && submit()}
-                  />
-                  <button className="btn-ghost" disabled={!key || busy} onClick={submit}>
-                    {busy ? 'Checking…' : 'Activate'}
-                  </button>
-                </div>
-                {error && (
-                  <p className="mt-2 text-xs text-hot" role="alert">
-                    {error}
-                  </p>
-                )}
+                {keyForm}
               </div>
+            )}
+            {!CAN_BUY && !import.meta.env.DEV && DEMO_KEYS && (
+              <details className="mt-4 [&_summary::-webkit-details-marker]:hidden">
+                <summary className="cursor-pointer list-none text-center text-xs text-muted hover:text-white">Have a license or demo key?</summary>
+                <div className="mt-3">
+                  <label className="sr-only" htmlFor="license-key">
+                    License or demo key
+                  </label>
+                  {keyForm}
+                </div>
+              </details>
             )}
 
             {import.meta.env.DEV && (

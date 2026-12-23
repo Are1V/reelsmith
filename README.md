@@ -256,6 +256,23 @@ Until a checkout link is set, the site shows Pro as "coming soon", so it's safe 
    and `#refunds` (see [`src/components/Legal.tsx`](src/components/Legal.tsx)). Read them and adjust to your situation.
 
 Link straight to the Pro dialog from posts and emails with `https://<your-site>/#pro`, or to the plans with `#pricing`.
+A link like `https://<your-site>/#license=<key>` activates a key in one tap, which is handy on phones; the key is
+removed from the address bar straight away.
+
+### Demo key (for testing and app-store reviewers)
+
+A demo key unlocks every Pro feature without a purchase, on any device: type it in the Pro dialog under
+**Have a license or demo key?**, or open the `#license=` link. The site only stores the key's SHA-256, so the key
+itself stays private even though the code is public. It's checked on the device, never sent anywhere.
+
+```bash
+KEY="RS-DEMO-$(openssl rand -hex 10 | tr a-f A-F)"   # keep this somewhere safe
+printf %s "$KEY" | sha256sum | cut -d' ' -f1 | gh variable set VITE_DEMO_KEY_SHA256 -R <owner>/<repo>
+gh workflow run deploy.yml -R <owner>/<repo>          # rebuild the site with it
+```
+
+To switch a key off, set a new one or delete the variable and redeploy: every device using the old key drops back to
+free on its next visit. Give the key to Google Play or App Store reviewers in the "app access" section of your listing.
 
 > Honest note: this is open source, so the license check can be bypassed by anyone who edits the code.
 > That's by design. Pro is priced so that supporting the project is easier than patching it.

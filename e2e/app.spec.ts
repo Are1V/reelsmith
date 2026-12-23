@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { TEST_DEMO_KEY } from './demo-key';
 import { files, makeVideo, probe } from './media';
 
 const errors: string[] = [];
@@ -62,9 +63,10 @@ test('Pro dialog: plans, coming-soon state, Escape and the #pro link', async ({ 
   for (const plan of ['Monthly', 'Yearly', 'Lifetime']) await expect(dialog.getByRole('radio', { name: new RegExp(plan) })).toBeVisible();
   await expect(dialog.getByRole('radio', { name: /Yearly/ })).toHaveAttribute('aria-checked', 'true');
   await expect(dialog.getByRole('radio', { name: /Yearly/ })).toContainText('Save 55%');
-  // No checkout link in this build: say so plainly, and don't ask for a license key.
+  // No checkout link in this build: say so plainly, and keep the key field out of the way.
   await expect(dialog.getByText('Pro goes on sale soon.')).toBeVisible();
-  await expect(dialog.getByLabel(/license key/)).toHaveCount(0);
+  await expect(dialog.getByText('Have a license or demo key?')).toBeVisible();
+  await expect(dialog.getByLabel('License or demo key')).toBeHidden();
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 
@@ -79,6 +81,54 @@ test('Pro dialog: plans, coming-soon state, Escape and the #pro link', async ({ 
   // Links like https://…/#pro open the dialog directly.
   await page.goto('/#pro');
   await expect(page.getByRole('dialog', { name: 'Reelsmith Pro' })).toBeVisible();
+  expect(new URL(page.url()).hash).toBe('');
+});
+
+test('a demo key unlocks Pro: a Pro style and a 1080p export, until it is removed', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('banner').getByRole('button', { name: 'Get Pro' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Reelsmith Pro' });
+  await dialog.getByText('Have a license or demo key?').click();
+  // Typed in lower case, as a phone keyboard would: still accepted.
+  await dialog.getByLabel('License or demo key').fill(TEST_DEMO_KEY.toLowerCase());
+  await dialog.getByRole('button', { name: 'Activate' }).click();
+  await expect(dialog).toBeHidden();
+  const proButton = page.getByRole('banner').getByRole('button', { name: /^Pro$/ });
+  await expect(proButton).toBeVisible();
+
+  // Survives reloads (makeVideo and open() both load the page again).
+  const video = await makeVideo(page);
+  await open(page, video);
+  await expect(proButton).toBeVisible();
+  await page.getByRole('button', { name: /^neon$/i }).click();
+  await expect(page.getByRole('button', { name: /^neon$/i })).toHaveAttribute('aria-pressed', 'true');
+  await expect(dialog).toBeHidden(); // no upgrade prompt
+  await page.getByRole('checkbox', { name: /1080p/ }).check();
+  const out = await exportAndProbe(page);
+  expect(out.width).toBe(1080);
+  expect(out.height).toBe(1920);
+
+  await proButton.click();
+  await expect(dialog).toContainText('demo key');
+  await dialog.getByRole('button', { name: 'Remove the demo key from this device' }).click();
+  await expect(page.getByRole('banner').getByRole('button', { name: 'Get Pro' })).toBeVisible();
+});
+
+test('a license link activates Pro, and a wrong key explains itself', async ({ page }) => {
+  // Keys that aren't the demo key are checked with Lemon Squeezy: answer for it, so no network is needed.
+  await page.route('https://api.lemonsqueezy.com/**', (r) =>
+    r.fulfill({ contentType: 'application/json', body: JSON.stringify({ activated: false, error: 'This license key was not found.' }) }),
+  );
+  await page.goto(`/#license=${encodeURIComponent('NOT-A-REAL-KEY-1234')}`);
+  const dialog = page.getByRole('dialog', { name: 'Reelsmith Pro' });
+  await expect(dialog.getByRole('status')).toHaveText('This license key was not found.');
+  // The key never stays in the address bar.
+  expect(new URL(page.url()).hash).toBe('');
+  await dialog.getByRole('button', { name: 'Close' }).click();
+
+  await page.goto(`/#license=${encodeURIComponent(TEST_DEMO_KEY)}`);
+  await expect(dialog).toContainText('Pro is active on this device with a demo key');
+  await expect(page.getByRole('banner').getByRole('button', { name: /^Pro$/ })).toBeVisible();
   expect(new URL(page.url()).hash).toBe('');
 });
 
