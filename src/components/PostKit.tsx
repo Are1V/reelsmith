@@ -39,7 +39,7 @@ function CopyButton({ text, label, onCopied }: { text: string; label: string; on
         timer.current = window.setTimeout(() => setState('idle'), 1600);
       }}
     >
-      {state === 'ok' ? <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
+      {state === 'ok' ? <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
       {state === 'ok' ? 'Copied' : state === 'fail' ? 'Select and copy' : 'Copy'}
     </button>
   );

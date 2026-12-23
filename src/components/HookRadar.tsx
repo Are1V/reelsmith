@@ -17,10 +17,10 @@ type Props = {
   onUpgrade(feature: string): void;
 };
 
-/** One-hue scale from the panel colour to the brand colour: brighter means more clip-worthy. */
+/** One-hue scale from pale grey to the brand blue: deeper means more clip-worthy. */
 function heatColor(v: number) {
-  const from = [38, 38, 43];
-  const to = [255, 92, 122];
+  const from = [226, 232, 240];
+  const to = [37, 99, 235];
   return `rgb(${from.map((x, k) => Math.round(x + (to[k] - x) * v)).join(' ')})`;
 }
 
@@ -42,12 +42,12 @@ export default function HookRadar({ heat, suggestions, duration, time, clip, isP
       ctx.fillRect(x, H - h, Math.ceil(W / n) + 0.5, h);
     }
     if (clip && duration) {
-      ctx.strokeStyle = '#fff';
+      ctx.strokeStyle = '#1d4ed8'; // the selected clip
       ctx.lineWidth = 2 * devicePixelRatio;
       ctx.strokeRect((clip.start / duration) * W, 1, ((clip.end - clip.start) / duration) * W, H - 2);
     }
     if (duration) {
-      ctx.fillStyle = '#fff';
+      ctx.fillStyle = '#0f172a'; // the playhead
       ctx.fillRect((time / duration) * W - devicePixelRatio, 0, 2 * devicePixelRatio, H);
     }
   }, [heat, duration, time, clip]);
@@ -59,7 +59,7 @@ export default function HookRadar({ heat, suggestions, duration, time, clip, isP
           <Radar className="h-4 w-4 text-muted" aria-hidden />
           Hook Radar
         </span>
-        <span className="hint">Brighter means more clip-worthy, from energy, pace and hook words. Tap to jump there.</span>
+        <span className="hint">Deeper blue means more clip-worthy, from energy, pace and hook words. Tap to jump there.</span>
       </div>
       <canvas
         ref={canvas}
@@ -83,7 +83,7 @@ export default function HookRadar({ heat, suggestions, duration, time, clip, isP
               >
                 <div className={locked ? 'blur-[5px]' : ''}>
                   <div className="flex items-center gap-2">
-                    <span className="rounded-md bg-hot px-1.5 py-0.5 text-xs font-bold tabular-nums text-ink" title="Hook score">
+                    <span className="rounded-md bg-hot px-1.5 py-0.5 text-xs font-bold tabular-nums text-white" title="Hook score">
                       {s.score}
                     </span>
                     <span className="font-mono text-xs text-muted">

@@ -76,7 +76,7 @@ export default function PhonePreview(p: Props) {
         const u = W / Math.max(1, c.clientWidth); // one CSS pixel, in canvas pixels
         ctx.save();
         if (snapped.current) {
-          ctx.strokeStyle = 'rgba(255, 92, 122, 0.9)';
+          ctx.strokeStyle = 'rgba(59, 130, 246, 0.95)';
           ctx.lineWidth = 2 * u;
           ctx.beginPath();
           ctx.moveTo(W / 2, 0);
@@ -89,7 +89,7 @@ export default function PhonePreview(p: Props) {
         ctx.strokeRect(b.x, b.y, b.w, b.h);
         ctx.setLineDash([]);
         ctx.fillStyle = '#ffffff';
-        ctx.strokeStyle = '#ff5c7a';
+        ctx.strokeStyle = '#2563eb';
         ctx.lineWidth = 3 * u;
         ctx.beginPath();
         ctx.arc(b.x + b.w, b.y + b.h, 11 * u, 0, Math.PI * 2);

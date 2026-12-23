@@ -104,9 +104,9 @@ const ago = (t: number) => {
   return h < 24 ? `${h} h ago` : `${Math.round(h / 24)} d ago`;
 };
 
-function Section({ id, children, className = '' }: { id?: string; children: React.ReactNode; className?: string }) {
+function Section({ id, children, className = '', tint = false }: { id?: string; children: React.ReactNode; className?: string; tint?: boolean }) {
   return (
-    <section id={id} className="scroll-mt-16 border-t border-line">
+    <section id={id} className={`scroll-mt-16 border-t border-line ${tint ? 'bg-white' : ''}`}>
       <div className={`mx-auto max-w-6xl px-safe py-16 sm:py-20 ${className}`}>{children}</div>
     </section>
   );
@@ -150,7 +150,7 @@ export default function Landing({ onFile, onUpgrade }: Props) {
       {/* Hero */}
       <section className="mx-auto grid max-w-6xl items-center gap-12 px-safe pb-16 pt-10 sm:pb-20 sm:pt-16 lg:grid-cols-[1.15fr_0.85fr]">
         <div>
-          <p className="inline-flex items-center gap-2 rounded-full border border-line bg-panel px-3 py-1 text-xs text-zinc-300">
+          <p className="inline-flex items-center gap-2 rounded-full border border-hot/20 bg-hot/5 px-3 py-1 text-xs font-medium text-hot">
             <Lock className="h-3.5 w-3.5 text-hot" aria-hidden />
             Runs on your device. Nothing is uploaded.
           </p>
@@ -184,10 +184,10 @@ export default function Landing({ onFile, onUpgrade }: Props) {
             tabIndex={0}
             aria-label="Choose a video or audio file"
             className={`mt-8 flex cursor-pointer items-center gap-4 rounded-2xl border border-dashed p-4 transition-colors sm:p-5 ${
-              drag ? 'border-hot bg-hot/[0.06]' : 'border-line-strong bg-panel hover:border-hot/60'
+              drag ? 'border-hot bg-hot/[0.06]' : 'border-line-strong bg-white shadow-sm hover:border-hot/60'
             }`}
           >
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-hot text-ink">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-hot text-white">
               <Upload className="h-5 w-5" aria-hidden />
             </span>
             <span className="min-w-0">
@@ -229,7 +229,7 @@ export default function Landing({ onFile, onUpgrade }: Props) {
               </a>
             </div>
           ) : (
-            <button className="mt-4 text-sm text-muted underline-offset-4 hover:text-white hover:underline" onClick={() => setYoutube(true)}>
+            <button className="mt-4 text-sm text-muted underline-offset-4 hover:text-fg hover:underline" onClick={() => setYoutube(true)}>
               Working from a YouTube link?
             </button>
           )}
@@ -246,7 +246,7 @@ export default function Landing({ onFile, onUpgrade }: Props) {
                       {formatTime(p.duration)} · {ago(p.savedAt)}
                     </span>
                     <button
-                      className="rounded p-1 text-subtle transition-colors hover:bg-panel-2 hover:text-white"
+                      className="rounded p-1 text-subtle transition-colors hover:bg-panel-2 hover:text-fg"
                       aria-label={`Forget ${p.name}`}
                       onClick={() => {
                         void deleteProject(p.key);
@@ -276,7 +276,7 @@ export default function Landing({ onFile, onUpgrade }: Props) {
             </li>
           ))}
         </ol>
-        <figure className="mt-14 overflow-hidden rounded-2xl border border-line bg-panel shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)]">
+        <figure className="mt-14 overflow-hidden rounded-2xl border border-line bg-panel shadow-[0_30px_80px_-30px_rgba(15,23,42,0.35)]">
           <img
             src="./screenshots/editor-wide.png"
             alt="The Reelsmith editor: transcript, Hook Radar and a live vertical preview with captions"
@@ -289,7 +289,7 @@ export default function Landing({ onFile, onUpgrade }: Props) {
         </figure>
       </Section>
 
-      <Section id="features">
+      <Section id="features" tint>
         <div className="max-w-2xl">
           <h2 className="section-title">Everything you need to post a clip</h2>
           <p className="mt-3 text-muted">From a long recording to a captioned vertical video, without leaving your browser.</p>
@@ -324,7 +324,7 @@ export default function Landing({ onFile, onUpgrade }: Props) {
             {PRIVACY.map(([Icon, title, body]) => (
               <li key={title} className="flex gap-4">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-panel">
-                  <Icon className="h-5 w-5 text-zinc-200" aria-hidden />
+                  <Icon className="h-5 w-5 text-hot" aria-hidden />
                 </span>
                 <div>
                   <h3 className="font-medium">{title}</h3>
@@ -334,13 +334,13 @@ export default function Landing({ onFile, onUpgrade }: Props) {
             ))}
             <li className="flex gap-4">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-panel">
-                <GithubIcon className="h-5 w-5 text-zinc-200" />
+                <GithubIcon className="h-5 w-5 text-hot" />
               </span>
               <div>
                 <h3 className="font-medium">Open source</h3>
                 <p className="mt-0.5 text-sm leading-relaxed text-muted">
                   Anyone can{' '}
-                  <a className="text-zinc-200 underline underline-offset-2 hover:text-white" href={REPO_URL} target="_blank" rel="noreferrer">
+                  <a className="text-fg underline underline-offset-2 hover:text-hot" href={REPO_URL} target="_blank" rel="noreferrer">
                     read the code
                   </a>{' '}
                   that runs on your device.
@@ -367,7 +367,7 @@ export default function Landing({ onFile, onUpgrade }: Props) {
             <tbody>
               {COMPARE.map(([k, a, b]) => (
                 <tr key={k} className="border-b border-line last:border-0">
-                  <th scope="row" className="p-3 text-left font-normal text-zinc-300 sm:p-4">
+                  <th scope="row" className="p-3 text-left font-normal text-slate-700 sm:p-4">
                     {k}
                   </th>
                   <td className="p-3 text-muted sm:p-4">{a}</td>
@@ -379,12 +379,12 @@ export default function Landing({ onFile, onUpgrade }: Props) {
         </div>
       </Section>
 
-      <Section id="apps">
+      <Section id="apps" tint>
         <h2 className="section-title">On your phone and your computer</h2>
         <p className="mt-3 max-w-2xl text-muted">Install Reelsmith like any other app. It opens instantly, works offline and keeps your files on the device.</p>
         <div className="mt-10 grid gap-4 md:grid-cols-3">
           <div className="card flex flex-col p-6">
-            <Smartphone className="h-6 w-6 text-zinc-200" aria-hidden />
+            <Smartphone className="h-6 w-6 text-hot" aria-hidden />
             <h3 className="mt-4 font-semibold">Android</h3>
             <p className="mt-1.5 flex-1 text-sm leading-relaxed text-muted">
               Get the app, then share any video from your gallery or camera straight into Reelsmith.
@@ -396,7 +396,7 @@ export default function Landing({ onFile, onUpgrade }: Props) {
             {!PLAY_STORE_URL && <p className="hint mt-2 text-center">Signed APK. Your phone may ask you to allow installs from your browser.</p>}
           </div>
           <div className="card flex flex-col p-6">
-            <TabletSmartphone className="h-6 w-6 text-zinc-200" aria-hidden />
+            <TabletSmartphone className="h-6 w-6 text-hot" aria-hidden />
             <h3 className="mt-4 font-semibold">iPhone and iPad</h3>
             <p className="mt-1.5 flex-1 text-sm leading-relaxed text-muted">
               Add Reelsmith to your Home Screen from Safari. It opens full screen and saves clips straight to Photos.
@@ -407,7 +407,7 @@ export default function Landing({ onFile, onUpgrade }: Props) {
             </button>
           </div>
           <div className="card flex flex-col p-6">
-            <Monitor className="h-6 w-6 text-zinc-200" aria-hidden />
+            <Monitor className="h-6 w-6 text-hot" aria-hidden />
             <h3 className="mt-4 font-semibold">Windows, Mac and Linux</h3>
             <p className="mt-1.5 flex-1 text-sm leading-relaxed text-muted">
               Install from Chrome or Edge. Reelsmith gets its own window, and your video files get an “Open with Reelsmith” option.
@@ -439,7 +439,7 @@ export default function Landing({ onFile, onUpgrade }: Props) {
             </p>
             <ul className="mt-6 flex-1 space-y-2.5 text-sm">
               {FREE.map((x) => (
-                <li key={x} className="flex items-start gap-2.5 text-zinc-300">
+                <li key={x} className="flex items-start gap-2.5 text-slate-700">
                   <Check className="mt-0.5 h-4 w-4 shrink-0 text-subtle" aria-hidden />
                   {x}
                 </li>
@@ -449,7 +449,7 @@ export default function Landing({ onFile, onUpgrade }: Props) {
               Start for free
             </button>
           </div>
-          <div className="card flex flex-col border-hot/50 p-6 sm:p-8">
+          <div className="card flex flex-col border-hot/60 p-6 ring-4 ring-hot/10 sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h3 className="font-semibold">Pro</h3>
               {PLANS.length > 1 && (
@@ -469,7 +469,7 @@ export default function Landing({ onFile, onUpgrade }: Props) {
             </p>
             <ul className="mt-6 flex-1 space-y-2.5 text-sm">
               {['Everything in Free', ...PRO_FEATURES].map((x) => (
-                <li key={x} className="flex items-start gap-2.5 text-zinc-300">
+                <li key={x} className="flex items-start gap-2.5 text-slate-700">
                   <Check className="mt-0.5 h-4 w-4 shrink-0 text-hot" aria-hidden />
                   {x}
                 </li>
@@ -482,7 +482,7 @@ export default function Landing({ onFile, onUpgrade }: Props) {
         </div>
       </Section>
 
-      <Section id="faq" className="max-w-3xl">
+      <Section id="faq" className="max-w-3xl" tint>
         <h2 className="section-title text-center">Questions</h2>
         <div className="mt-10 divide-y divide-line rounded-2xl border border-line bg-panel">
           {FAQ.map(([q, a]) => (
@@ -497,7 +497,7 @@ export default function Landing({ onFile, onUpgrade }: Props) {
         </div>
       </Section>
 
-      <footer className="border-t border-line pb-safe">
+      <footer className="border-t border-line bg-white pb-safe">
         <div className="mx-auto flex max-w-6xl flex-col gap-10 px-safe py-12 sm:flex-row sm:justify-between">
           <div className="max-w-xs">
             <div className="flex items-center gap-2">
@@ -520,7 +520,7 @@ export default function Landing({ onFile, onUpgrade }: Props) {
                   {links.map(([href, label]) => (
                     <li key={label}>
                       <a
-                        className="text-muted transition-colors hover:text-white"
+                        className="text-muted transition-colors hover:text-fg"
                         href={href}
                         {...(href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})}
                       >

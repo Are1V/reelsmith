@@ -67,7 +67,7 @@ const Paragraph = memo(function Paragraph(p: {
           key={i}
           autoFocus
           defaultValue={w.text}
-          className="mx-0.5 w-28 rounded bg-panel-2 px-1 text-white outline outline-hot"
+          className="mx-0.5 w-28 rounded bg-white px-1 text-fg outline outline-hot"
           onBlur={(e) => p.onCommit(i, e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter') p.onCommit(i, e.currentTarget.value);
@@ -91,15 +91,15 @@ const Paragraph = memo(function Paragraph(p: {
         title={gone ? (w.cut ? 'Cut. Use “Cut words” mode to bring it back' : 'Filler word: removed') : undefined}
         className={`cursor-pointer rounded px-[2px] py-[1px] transition-colors ${
           i === p.active
-            ? 'bg-warm text-black'
+            ? 'bg-amber-200 text-slate-900'
             : inSel
               ? p.mode === 'cut'
-                ? 'bg-red-500/30 text-white'
-                : 'bg-hot/25 text-white'
+                ? 'bg-red-100 text-red-900'
+                : 'bg-hot/15 text-fg'
               : hit
-                ? 'bg-yellow-400/30'
+                ? 'bg-yellow-200'
                 : 'hover:bg-panel-2'
-        } ${gone ? 'text-muted/60 line-through decoration-hot/80 decoration-2' : ''}`}
+        } ${gone ? 'text-subtle line-through decoration-red-500/80 decoration-2' : ''}`}
       >
         {w.text}
       </span>,
@@ -255,7 +255,7 @@ export default function Transcript({ words, activeIdx, playing, clip, cutOpts, c
                 setMode(m);
                 setAnchor(null);
               }}
-              className={`seg ${m === 'cut' && mode === m ? '!bg-red-500/80' : ''}`}
+              className={`seg ${m === 'cut' && mode === m ? '!bg-red-600 !text-white' : ''}`}
             >
               {label}
             </button>

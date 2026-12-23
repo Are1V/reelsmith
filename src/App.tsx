@@ -111,7 +111,7 @@ export default function App() {
 
   return (
     <div className="flex min-h-full flex-col">
-      <header className="sticky top-0 z-30 border-b border-line bg-ink/80 pt-safe backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-line bg-white/85 pt-safe backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-[1500px] items-center gap-6 px-safe">
           <button className="flex shrink-0 items-center gap-2 rounded-md" onClick={home} title="Reelsmith home">
             <Logo className="h-7 w-7" />
@@ -120,7 +120,7 @@ export default function App() {
           {!file && !legal && (
             <nav className="hidden items-center gap-1 text-sm md:flex" aria-label="Sections">
               {NAV.map(([href, label]) => (
-                <a key={href} href={href} className="rounded-md px-2.5 py-1.5 text-muted transition-colors hover:text-white">
+                <a key={href} href={href} className="rounded-md px-2.5 py-1.5 text-muted transition-colors hover:text-fg">
                   {label}
                 </a>
               ))}
@@ -146,7 +146,7 @@ export default function App() {
       </header>
 
       {notice && (
-        <div className="border-b border-warm/40 bg-warm/10 px-4 py-2 text-center text-sm" role="status">
+        <div className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-sm text-amber-900" role="status">
           {notice}
         </div>
       )}

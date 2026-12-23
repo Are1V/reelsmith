@@ -51,12 +51,12 @@ export default function CleanupPanel({ opts, before, after, fillers, handCuts, o
         </label>
         <div className="ml-auto flex items-center gap-3 text-xs">
           {handCuts > 0 && (
-            <button className="text-muted underline-offset-2 hover:text-white hover:underline" onClick={onRestoreAll}>
+            <button className="text-muted underline-offset-2 hover:text-fg hover:underline" onClick={onRestoreAll}>
               restore {handCuts} cut word{handCuts > 1 ? 's' : ''}
             </button>
           )}
           {active && saved > 0.05 ? (
-            <span className="rounded-md bg-emerald-500/10 px-2 py-1 font-medium text-emerald-300" data-testid="saved">
+            <span className="rounded-md bg-emerald-50 px-2 py-1 font-medium text-emerald-700" data-testid="saved">
               −{saved.toFixed(1)} s · {Math.round((saved / Math.max(0.1, before)) * 100)}% tighter
             </span>
           ) : (

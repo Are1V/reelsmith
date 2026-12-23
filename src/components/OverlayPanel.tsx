@@ -30,7 +30,7 @@ function Toggle({ on, onClick, children }: { on: boolean; onClick(): void; child
       role="switch"
       aria-checked={on}
       onClick={onClick}
-      className={`flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors ${on ? 'border-hot bg-hot/[0.08] text-white' : 'border-line bg-panel-2 text-muted hover:text-white'}`}
+      className={`flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors ${on ? 'border-hot bg-hot/[0.08] text-hot' : 'border-line bg-white text-muted hover:text-fg'}`}
     >
       {children}
     </button>
@@ -84,8 +84,8 @@ export default function OverlayPanel(p: Props) {
               dir="auto"
             />
             {p.suggestedTitle && p.suggestedTitle !== p.title.text && (
-              <button className="text-left text-[11px] text-muted hover:text-white" onClick={() => p.onTitle({ ...p.title, text: p.suggestedTitle! })}>
-                Use the hook line: <span className="text-zinc-200">“{p.suggestedTitle}”</span>
+              <button className="text-left text-[11px] text-muted hover:text-fg" onClick={() => p.onTitle({ ...p.title, text: p.suggestedTitle! })}>
+                Use the hook line: <span className="text-fg">“{p.suggestedTitle}”</span>
               </button>
             )}
           </div>
@@ -145,7 +145,7 @@ export default function OverlayPanel(p: Props) {
                 title={pal.name}
                 aria-label={`${pal.name} background`}
                 onClick={() => p.onPalette(i)}
-                className={`h-7 w-7 rounded-full border-2 transition hover:scale-110 ${p.audiogram!.palette === i ? 'border-white' : 'border-transparent'}`}
+                className={`h-7 w-7 rounded-full border-2 transition hover:scale-110 ${p.audiogram!.palette === i ? 'border-fg' : 'border-transparent'}`}
                 style={{ background: `linear-gradient(135deg, ${pal.colors[0]}, ${pal.colors[1]})` }}
               />
             ))}

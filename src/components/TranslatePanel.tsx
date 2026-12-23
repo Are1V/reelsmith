@@ -161,11 +161,11 @@ export default function TranslatePanel({ heard, spokenLanguage, translation, sho
           {error}
         </p>
       )}
-      {stale && !work && <p className="hint mt-2 text-warm">The transcript changed after it was translated. Translate again to update the captions.</p>}
+      {stale && !work && <p className="mt-2 text-xs text-amber-700">The transcript changed after it was translated. Translate again to update the captions.</p>}
 
       {translation && (
         <details className="mt-3 border-t border-line pt-3">
-          <summary className="cursor-pointer text-xs font-medium text-muted hover:text-white">
+          <summary className="cursor-pointer text-xs font-medium text-muted hover:text-fg">
             Edit the {target?.name ?? ''} captions ({translation.cues.length} sentences)
           </summary>
           <ol className="mt-2 max-h-72 space-y-1.5 overflow-y-auto pr-1">

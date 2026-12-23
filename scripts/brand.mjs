@@ -14,21 +14,23 @@ const font = (pkg, file) =>
   `data:font/woff2;base64,${fs.readFileSync(path.join(root, 'node_modules', pkg, 'files', file)).toString('base64')}`;
 const splashScreens = JSON.parse(fs.readFileSync(path.join(root, 'scripts', 'ios-splash.json'), 'utf8'));
 
-const HOT = '#ff5c7a';
-const WARM = '#ffb347';
-const INK = '#09090b';
+// Brand: a blue clip frame (gradient from BLUE to SKY) with white marks, on white.
+const BLUE = '#1d4ed8';
+const SKY = '#3b82f6';
+const NAVY = '#0f172a';
+const WHITE = '#ffffff';
 
 // ── The mark ─────────────────────────────────────────────────────────────────
 // A vertical clip frame with a play button and two caption lines. Drawn on a 64-unit grid,
 // centred on (32, 32). The triangle sits a little right of centre so it looks centred.
 const gradient = (id) =>
-  `<linearGradient id="${id}" x1="0.15" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="${HOT}"/><stop offset="1" stop-color="${WARM}"/></linearGradient>`;
+  `<linearGradient id="${id}" x1="0.15" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="${SKY}"/><stop offset="1" stop-color="${BLUE}"/></linearGradient>`;
 
 const mark = (id) => `
   <rect x="15" y="4" width="34" height="56" rx="10" fill="url(#${id})"/>
-  <path d="M28.2 16.6v14.8l12.6-7.4z" fill="${INK}" stroke="${INK}" stroke-width="3.4" stroke-linejoin="round"/>
-  <rect x="21" y="40.5" width="22" height="4.6" rx="2.3" fill="${INK}"/>
-  <rect x="25" y="48" width="14" height="4.6" rx="2.3" fill="${INK}" fill-opacity=".45"/>`;
+  <path d="M28.2 16.6v14.8l12.6-7.4z" fill="${WHITE}" stroke="${WHITE}" stroke-width="3.4" stroke-linejoin="round"/>
+  <rect x="21" y="40.5" width="22" height="4.6" rx="2.3" fill="${WHITE}"/>
+  <rect x="25" y="48" width="14" height="4.6" rx="2.3" fill="${WHITE}" fill-opacity=".6"/>`;
 
 /** The mark alone on a transparent square: the favicon and the in-app logo. */
 const favicon = () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs>${gradient('rs')}</defs>${mark('rs')}</svg>\n`;
@@ -44,7 +46,7 @@ const tile = (size, scale, radius) => {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
   <defs>
     ${gradient('rs')}
-    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c1c21"/><stop offset="1" stop-color="${INK}"/></linearGradient>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${WHITE}"/><stop offset="1" stop-color="#eaf1fe"/></linearGradient>
   </defs>
   <rect width="${size}" height="${size}" rx="${size * radius}" fill="url(#tile)"/>
   <g transform="translate(${size / 2} ${size / 2}) scale(${s.toFixed(4)}) translate(-32 -32)">${mark('rs')}</g>
@@ -81,21 +83,23 @@ const logo = (px) => `<img src="data:image/svg+xml;base64,${Buffer.from(tile(512
 // ── Social card ──────────────────────────────────────────────────────────────
 const card = () => `<!doctype html><html><head><meta charset="utf-8"><style>${fonts}
 * { margin: 0; box-sizing: border-box; }
-body { width: 1200px; height: 630px; overflow: hidden; background: ${INK}; color: #fafafa; font-family: Inter, sans-serif; position: relative; }
+body { width: 1200px; height: 630px; overflow: hidden; background: ${WHITE}; color: ${NAVY}; font-family: Inter, sans-serif; position: relative; }
+.band { position: absolute; right: 0; top: 0; bottom: 0; width: 470px; background: linear-gradient(160deg, #eff6ff, #dbeafe); }
 .copy { position: absolute; left: 80px; top: 76px; width: 640px; }
 .brand { display: flex; align-items: center; gap: 16px; font-size: 34px; font-weight: 650; letter-spacing: -0.02em; }
-.brand img { border-radius: 14px; }
+.brand img { border-radius: 14px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12); }
 h1 { margin-top: 54px; font-size: 62px; line-height: 1.06; font-weight: 650; letter-spacing: -0.035em; }
-p { margin-top: 24px; font-size: 26px; line-height: 1.4; color: #a1a1aa; }
+p { margin-top: 24px; font-size: 26px; line-height: 1.4; color: #475569; }
 .pills { margin-top: 34px; display: flex; gap: 10px; }
-.pills span { border: 1.5px solid #27272a; border-radius: 999px; padding: 8px 16px; font-size: 19px; font-weight: 550; color: #d4d4d8; }
-.phone { position: absolute; right: 96px; top: 56px; width: 290px; height: 518px; border-radius: 42px; border: 8px solid #27272a; background: #000; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.55); }
+.pills span { border: 1.5px solid #bfdbfe; background: #eff6ff; border-radius: 999px; padding: 8px 16px; font-size: 19px; font-weight: 600; color: ${BLUE}; }
+.phone { position: absolute; right: 96px; top: 56px; width: 290px; height: 518px; border-radius: 42px; border: 8px solid #1e293b; background: #000; overflow: hidden; box-shadow: 0 30px 70px rgba(15, 23, 42, .3); }
 .screen { position: absolute; inset: 0; background: linear-gradient(165deg, #3b3355, #1a1424 70%); }
 .blob { position: absolute; border-radius: 50%; background: #fff; opacity: .10; }
 .cap { position: absolute; left: 0; right: 0; top: 318px; text-align: center; font: 42px/1.12 Anton; letter-spacing: 1px; color: #fff; -webkit-text-stroke: 7px #000; paint-order: stroke fill; }
 .cap b { font-weight: 400; color: #ffe14d; }
-.bar { position: absolute; left: 0; bottom: 0; height: 6px; width: 58%; background: ${HOT}; }
+.bar { position: absolute; left: 0; bottom: 0; height: 6px; width: 58%; background: ${SKY}; }
 </style></head><body>
+<div class="band"></div>
 <div class="copy">
   <div class="brand">${logo(56)}Reelsmith</div>
   <h1>Turn long videos into short clips with captions.</h1>
@@ -115,9 +119,9 @@ const splash = (w, h) => {
   const m = Math.min(w, h);
   return `<!doctype html><html><head><meta charset="utf-8"><style>${fonts}
 * { margin: 0; }
-body { width: ${w}px; height: ${h}px; background: ${INK}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: ${Math.round(m * 0.05)}px; font-family: Inter, sans-serif; }
-img { border-radius: ${Math.round(m * 0.05)}px; }
-span { color: #fafafa; font-size: ${Math.round(m * 0.065)}px; font-weight: 650; letter-spacing: -0.02em; }
+body { width: ${w}px; height: ${h}px; background: ${WHITE}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: ${Math.round(m * 0.05)}px; font-family: Inter, sans-serif; }
+img { border-radius: ${Math.round(m * 0.05)}px; box-shadow: 0 ${Math.round(m * 0.006)}px ${Math.round(m * 0.03)}px rgba(15, 23, 42, 0.12); }
+span { color: ${NAVY}; font-size: ${Math.round(m * 0.065)}px; font-weight: 650; letter-spacing: -0.02em; }
 </style></head><body>${logo(Math.round(m * 0.22))}<span>Reelsmith</span></body></html>`;
 };
 

@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="rs" x1="0.15" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#ff5c7a"/><stop offset="1" stop-color="#ffb347"/></linearGradient>
-    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c1c21"/><stop offset="1" stop-color="#09090b"/></linearGradient>
+    <linearGradient id="rs" x1="0.15" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#eaf1fe"/></linearGradient>
   </defs>
   <rect width="512" height="512" rx="117.76" fill="url(#tile)"/>
   <g transform="translate(256 256) scale(5.6686) translate(-32 -32)">
   <rect x="15" y="4" width="34" height="56" rx="10" fill="url(#rs)"/>
-  <path d="M28.2 16.6v14.8l12.6-7.4z" fill="#09090b" stroke="#09090b" stroke-width="3.4" stroke-linejoin="round"/>
-  <rect x="21" y="40.5" width="22" height="4.6" rx="2.3" fill="#09090b"/>
-  <rect x="25" y="48" width="14" height="4.6" rx="2.3" fill="#09090b" fill-opacity=".45"/></g>
+  <path d="M28.2 16.6v14.8l12.6-7.4z" fill="#ffffff" stroke="#ffffff" stroke-width="3.4" stroke-linejoin="round"/>
+  <rect x="21" y="40.5" width="22" height="4.6" rx="2.3" fill="#ffffff"/>
+  <rect x="25" y="48" width="14" height="4.6" rx="2.3" fill="#ffffff" fill-opacity=".6"/></g>
 </svg>

@@ -78,8 +78,8 @@ export default function ExportPanel(p: Props) {
             <div className="mb-2 flex items-center justify-between">
               <span className="text-sm font-semibold">
                 Clip · <span className="font-mono">{len.toFixed(1)}s</span>
-                {cut && <span className="font-mono text-emerald-300"> → {p.outDuration.toFixed(1)}s after cuts</span>}
-                {p.outDuration > 90 && <span className="ml-2 text-[10px] text-warm">long for Shorts (≤60s)</span>}
+                {cut && <span className="font-mono text-emerald-700"> → {p.outDuration.toFixed(1)}s after cuts</span>}
+                {p.outDuration > 90 && <span className="ml-2 text-[10px] text-amber-700">long for Shorts (≤60s)</span>}
               </span>
               <div className="flex gap-1">
                 <button className="btn-quiet h-7 !px-2 text-xs" onClick={p.onPreview}>
@@ -98,8 +98,8 @@ export default function ExportPanel(p: Props) {
           </>
         ) : (
           <p className="text-sm text-muted">
-            Exporting the <b className="text-white">whole {p.audioOnly ? 'file as an audiogram' : 'video'}</b>
-            {cut && <span className="text-emerald-300"> ({p.outDuration.toFixed(1)}s after cuts)</span>}. To make a clip, select words in the transcript, pick a Hook Radar moment, or set a start and end while playing.
+            Exporting the <b className="text-fg">whole {p.audioOnly ? 'file as an audiogram' : 'video'}</b>
+            {cut && <span className="text-emerald-700"> ({p.outDuration.toFixed(1)}s after cuts)</span>}. To make a clip, select words in the transcript, pick a Hook Radar moment, or set a start and end while playing.
           </p>
         )}
       </div>

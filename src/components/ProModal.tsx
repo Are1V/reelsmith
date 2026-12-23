@@ -77,7 +77,7 @@ export default function ProModal({ isPro, plan: initial, message, onChange, onCl
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-black/70 p-4 pb-safe sm:items-center" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-slate-900/40 p-4 pb-safe sm:items-center" onClick={onClose}>
       <div className="card rise w-full max-w-md p-6 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="pro-title" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -92,14 +92,14 @@ export default function ProModal({ isPro, plan: initial, message, onChange, onCl
         </div>
 
         {message && (
-          <p className="mt-4 rounded-lg border border-line bg-panel-2 p-3 text-sm text-zinc-200" role="status">
+          <p className="mt-4 rounded-lg border border-line bg-panel-2 p-3 text-sm text-fg" role="status">
             {message}
           </p>
         )}
 
         {isPro ? (
           <>
-            <p className="mt-5 rounded-lg border border-line bg-panel-2 p-3 text-sm text-zinc-300">
+            <p className="mt-5 rounded-lg border border-line bg-panel-2 p-3 text-sm text-slate-700">
               {isDemoLicense()
                 ? 'Pro is active on this device with a demo key. Every Pro feature is unlocked for testing.'
                 : 'Pro is active on this device. Thank you for supporting Reelsmith.'}
@@ -119,7 +119,7 @@ export default function ProModal({ isPro, plan: initial, message, onChange, onCl
           <>
             <ul className="mt-5 grid gap-2 text-sm">
               {PRO_FEATURES.map((f) => (
-                <li key={f} className="flex items-start gap-2.5 text-zinc-300">
+                <li key={f} className="flex items-start gap-2.5 text-slate-700">
                   <Check className="mt-0.5 h-4 w-4 shrink-0 text-hot" aria-hidden />
                   {f}
                 </li>
@@ -134,7 +134,7 @@ export default function ProModal({ isPro, plan: initial, message, onChange, onCl
                   aria-checked={p.id === planId}
                   onClick={() => setPlanId(p.id)}
                   className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-colors ${
-                    p.id === planId ? 'border-hot bg-hot/[0.06]' : 'border-line bg-panel-2 hover:border-line-strong'
+                    p.id === planId ? 'border-hot bg-hot/[0.06]' : 'border-line bg-white hover:border-line-strong'
                   }`}
                 >
                   <span className="flex items-center gap-2.5">
@@ -164,14 +164,14 @@ export default function ProModal({ isPro, plan: initial, message, onChange, onCl
                 </a>
                 <p className="mt-2 text-center text-[11px] text-subtle">
                   Secure checkout by Lemon Squeezy · {plan.id === 'lifetime' ? 'one payment, no subscription' : 'cancel anytime'} · 14-day refunds ·{' '}
-                  <a className="underline hover:text-white" href="#terms" onClick={onClose}>
+                  <a className="underline hover:text-fg" href="#terms" onClick={onClose}>
                     Terms
                   </a>
                 </p>
               </>
             ) : (
               <div className="mt-4 rounded-xl border border-line bg-panel-2 p-4 text-sm">
-                <p className="text-zinc-200">
+                <p className="text-fg">
                   <b>Pro goes on sale soon.</b> Everything in the free plan works today, with no limits.
                 </p>
                 <a className="mt-2 inline-flex items-center gap-1.5 text-xs text-hot hover:underline" href={REPO_URL} target="_blank" rel="noreferrer">
@@ -196,7 +196,7 @@ export default function ProModal({ isPro, plan: initial, message, onChange, onCl
             )}
             {!CAN_BUY && !import.meta.env.DEV && DEMO_KEYS && (
               <details className="mt-4 [&_summary::-webkit-details-marker]:hidden">
-                <summary className="cursor-pointer list-none text-center text-xs text-muted hover:text-white">Have a license or demo key?</summary>
+                <summary className="cursor-pointer list-none text-center text-xs text-muted hover:text-fg">Have a license or demo key?</summary>
                 <div className="mt-3">
                   <label className="sr-only" htmlFor="license-key">
                     License or demo key

@@ -41,7 +41,7 @@ function Waveform({ env, time, duration, onSeek }: { env: Float32Array; time: nu
       let peak = 0;
       for (let j = Math.floor(i * per); j < Math.floor((i + 1) * per); j++) peak = Math.max(peak, env[j] ?? 0);
       const h = Math.max(2 * dpr, peak * c.height * 0.85);
-      ctx.fillStyle = i / bars < played ? '#ff5c7a' : '#3a3a48';
+      ctx.fillStyle = i / bars < played ? '#3b82f6' : '#475569';
       ctx.fillRect((i * c.width) / bars, (c.height - h) / 2, bw, h);
     }
     ctx.fillStyle = '#fff';
@@ -116,7 +116,7 @@ export default function SourcePlayer(p: Props) {
             <div
               onPointerDown={drag}
               title={canPan ? 'Drag to reframe' : undefined}
-              className={`absolute border-2 border-warm ${canPan ? 'cursor-grab touch-none active:cursor-grabbing' : 'pointer-events-none'}`}
+              className={`absolute border-2 border-blue-400 ${canPan ? 'cursor-grab touch-none active:cursor-grabbing' : 'pointer-events-none'}`}
               style={{
                 left: `${(crop.left / p.dims!.w) * 100}%`,
                 top: `${(crop.top / p.dims!.h) * 100}%`,
@@ -126,7 +126,7 @@ export default function SourcePlayer(p: Props) {
               }}
             >
               {canPan && (
-                <span className="absolute left-1/2 top-2 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full bg-black/70 px-2 py-0.5 text-[11px] text-warm">
+                <span className="absolute left-1/2 top-2 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full bg-black/70 px-2 py-0.5 text-[11px] text-white">
                   <MoveHorizontal className="h-3 w-3" aria-hidden />
                   Drag to reframe
                 </span>

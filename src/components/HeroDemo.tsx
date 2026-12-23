@@ -4,11 +4,11 @@ import type { Line } from '../lib/types';
 
 // A live demo driven by the real caption renderer, not a GIF.
 const SCENES: { text: string; style: string; lang: string; hue: number }[] = [
-  { text: 'Nobody tells you this secret about growing online', style: 'karaoke', lang: 'English', hue: 260 },
-  { text: 'این راز را هیچ‌کس به شما نمی‌گوید', style: 'highlight', lang: 'فارسی', hue: 200 },
-  { text: 'Stop scrolling. This changes everything', style: 'neon', lang: 'English', hue: 300 },
-  { text: 'هذا هو السر الذي لا يخبرك به أحد', style: 'bubble', lang: 'العربية', hue: 20 },
-  { text: 'Three mistakes killing your views', style: 'oneword', lang: 'English', hue: 160 },
+  { text: 'Nobody tells you this secret about growing online', style: 'karaoke', lang: 'English', hue: 215 },
+  { text: 'این راز را هیچ‌کس به شما نمی‌گوید', style: 'highlight', lang: 'فارسی', hue: 195 },
+  { text: 'Stop scrolling. This changes everything', style: 'neon', lang: 'English', hue: 245 },
+  { text: 'هذا هو السر الذي لا يخبرك به أحد', style: 'bubble', lang: 'العربية', hue: 25 },
+  { text: 'Three mistakes killing your views', style: 'oneword', lang: 'English', hue: 165 },
 ];
 const WORD = 0.38;
 
@@ -81,7 +81,7 @@ export default function HeroDemo() {
   const s = SCENES[scene];
   return (
     <figure className="mx-auto w-[240px] sm:w-[272px]">
-      <div className="rounded-[40px] border border-line-strong bg-[#0e0e10] p-2 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)]">
+      <div className="rounded-[40px] border border-slate-800 bg-[#0e0e10] p-2 shadow-[0_30px_80px_-24px_rgba(15,23,42,0.45)]">
         <canvas ref={canvas} width={540} height={960} className="block h-auto w-full rounded-[32px]" aria-label="Captions rendered live by Reelsmith" />
       </div>
       <figcaption className="mt-4 flex items-center justify-center gap-2 text-xs text-muted">

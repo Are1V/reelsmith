@@ -42,8 +42,8 @@ export default function StylePanel(p: Props) {
               key={s.id}
               onClick={() => (locked ? p.onUpgrade('caption-style') : p.onStyle(s.id))}
               aria-pressed={selected}
-              className={`relative flex h-11 items-center justify-center truncate rounded-lg border px-2 text-sm transition-colors ${
-                selected ? 'border-hot bg-hot/[0.08]' : 'border-line bg-panel-2 hover:border-line-strong'
+              className={`relative flex h-11 items-center justify-center truncate rounded-lg border px-2 text-sm transition ${
+                selected ? 'border-hot bg-slate-900 ring-2 ring-hot/40' : 'border-slate-900 bg-slate-800 hover:bg-slate-700'
               }`}
               style={{
                 fontFamily: s.font,
@@ -82,7 +82,7 @@ export default function StylePanel(p: Props) {
           <div className="flex items-center gap-1.5">
             <button
               onClick={() => p.onTweaks({ ...p.tweaks, color: null })}
-              className={`h-7 rounded-full border px-2.5 text-[11px] ${p.tweaks.color === null ? 'border-hot text-white' : 'border-line text-muted'}`}
+              className={`h-7 rounded-full border px-2.5 text-[11px] ${p.tweaks.color === null ? 'border-hot text-hot' : 'border-line text-muted'}`}
             >
               Auto
             </button>
@@ -91,7 +91,7 @@ export default function StylePanel(p: Props) {
                 key={c}
                 aria-label={`Highlight ${c}`}
                 onClick={() => (p.isPro ? p.onTweaks({ ...p.tweaks, color: c }) : p.onUpgrade('highlight-colour'))}
-                className={`h-7 w-7 rounded-full border-2 transition hover:scale-110 ${p.tweaks.color === c ? 'border-white' : 'border-transparent'}`}
+                className={`h-7 w-7 rounded-full border-2 ring-1 ring-line transition hover:scale-110 ${p.tweaks.color === c ? 'border-fg' : 'border-transparent'}`}
                 style={{ background: c }}
               />
             ))}
@@ -103,7 +103,7 @@ export default function StylePanel(p: Props) {
             onClick={() => p.onTweaks({ ...p.tweaks, upper: !upper })}
             role="switch"
             aria-checked={upper}
-            className={`flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors ${upper ? 'border-hot bg-hot/[0.08] text-white' : 'border-line bg-panel-2 text-muted hover:text-white'}`}
+            className={`flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors ${upper ? 'border-hot bg-hot/[0.08] text-hot' : 'border-line bg-white text-muted hover:text-fg'}`}
           >
             <CaseUpper className="h-4 w-4" aria-hidden />
             All caps
@@ -112,14 +112,14 @@ export default function StylePanel(p: Props) {
             onClick={() => (p.isPro ? p.onEmoji(!p.emoji) : p.onUpgrade('auto-emoji'))}
             role="switch"
             aria-checked={p.emoji}
-            className={`flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors ${p.emoji ? 'border-hot bg-hot/[0.08] text-white' : 'border-line bg-panel-2 text-muted hover:text-white'}`}
+            className={`flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors ${p.emoji ? 'border-hot bg-hot/[0.08] text-hot' : 'border-line bg-white text-muted hover:text-fg'}`}
           >
             <FaceSlightlySmiling className="h-4 w-4" aria-hidden />
             Auto-emoji {!p.isPro && <Pro />}
           </button>
           <button
             onClick={p.onResetPosition}
-            className="ml-auto flex h-8 items-center gap-1.5 rounded-lg border border-line bg-panel-2 px-2.5 text-xs font-medium text-muted transition-colors hover:text-white"
+            className="ml-auto flex h-8 items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 text-xs font-medium text-muted transition-colors hover:text-fg"
             title="Put the captions back in the centre, at the default height"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden />

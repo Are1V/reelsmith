@@ -7,8 +7,8 @@ const UPDATED = 'December 2026';
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
-    <section id={id} className="card scroll-mt-24 space-y-3 p-6 text-sm leading-relaxed text-zinc-300 sm:p-8">
-      <h2 className="text-2xl font-semibold tracking-tight text-white">{title}</h2>
+    <section id={id} className="card scroll-mt-24 space-y-3 p-6 text-sm leading-relaxed text-slate-700 sm:p-8">
+      <h2 className="text-2xl font-semibold tracking-tight text-fg">{title}</h2>
       {children}
     </section>
   );

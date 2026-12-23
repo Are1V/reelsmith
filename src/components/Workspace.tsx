@@ -114,7 +114,8 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
   const [titleOn, setTitleOn] = useState(false);
   const [progressOn, setProgressOn] = useState(false);
   const [logo, setLogo] = useState<LogoOptions | null>(null);
-  const [palette, setPalette] = useState(0);
+  // Audiograms start on the blue palette, matching the app.
+  const [palette, setPalette] = useState(1);
   const [cover, setCover] = useState<ImageBitmap | null>(null);
   const subsInput = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -386,7 +387,7 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
     lines,
     captions,
     title: titleOn ? title : null,
-    progress: progressOn ? (tweaks.color ?? '#ff5c7a') : null,
+    progress: progressOn ? (tweaks.color ?? '#3b82f6') : null,
     logo: isPro ? logo : null,
     audiogram: audioOnly && audio.current ? { audio: audio.current, palette, cover } : null,
   };
@@ -540,10 +541,10 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
               <span
                 className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
                   s.state === 'done'
-                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
                     : s.state === 'active'
-                      ? 'border-line-strong bg-panel-2 text-white'
-                      : 'border-line text-subtle'
+                      ? 'border-hot/30 bg-hot/10 text-hot'
+                      : 'border-line bg-white text-subtle'
                 }`}
               >
                 {s.state === 'done' ? <Check className="h-3 w-3" aria-hidden /> : <span className="tabular-nums">{i + 1}</span>}
@@ -709,7 +710,7 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
               </div>
               <p className="font-semibold">Ready when you are</p>
               <p className="max-w-md text-sm text-muted">
-                Press <b className="font-medium text-white">Transcribe</b> to create word-timed subtitles. The AI runs on this device, so your video is never uploaded.
+                Press <b className="font-medium text-fg">Transcribe</b> to create word-timed subtitles. The AI runs on this device, so your video is never uploaded.
               </p>
             </div>
           )}
@@ -747,7 +748,7 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
                     if (a === '16:9') setCaptionY(0.85);
                     else if (captionY === 0.85) setCaptionY(0.72);
                   }}
-                  className={`h-9 rounded-lg border text-xs font-semibold transition-colors ${aspect === a ? 'border-hot bg-hot/[0.08]' : 'border-line bg-panel-2 hover:border-line-strong'}`}
+                  className={`h-9 rounded-lg border text-xs font-semibold transition-colors ${aspect === a ? 'border-hot bg-hot/[0.08] text-hot' : 'border-line bg-white hover:border-line-strong'}`}
                 >
                   {a}
                 </button>
@@ -768,7 +769,7 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
                   </div>
                 </div>
                 {guides && captionsOn && captionsCovered(guides, captionY) && (
-                  <p className="rise mt-2 flex items-center justify-between gap-2 rounded-lg border border-warm/50 bg-warm/10 px-2.5 py-1.5 text-[11px]" role="status">
+                  <p className="rise mt-2 flex items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-900" role="status">
                     <span>Captions sit under {SAFE_ZONES[guides].name}'s own text.</span>
                     <button className="shrink-0 font-semibold underline" onClick={() => setCaptionY(safeCaptionY(guides))}>
                       Move them up
@@ -879,7 +880,7 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
       </div>
 
       {showKeys && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-4" onClick={() => setShowKeys(false)}>
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/40 p-4" onClick={() => setShowKeys(false)}>
           <div className="card rise w-full max-w-sm p-5" onClick={(e) => e.stopPropagation()}>
             <h3 className="mb-3 font-semibold">Keyboard shortcuts</h3>
             <dl className="space-y-2 text-sm">
@@ -897,7 +898,7 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
       )}
 
       {/* Phones: switch between the parts of the editor */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-ink/95 pb-safe backdrop-blur-md lg:hidden" aria-label="Editor">
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 pb-safe backdrop-blur-md lg:hidden" aria-label="Editor">
         <div className="mx-auto grid max-w-md grid-cols-3" role="tablist">
           {TABS.map(([t, label, Icon]) => (
             <button
@@ -908,7 +909,7 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
                 setTab(t);
                 window.scrollTo({ top: 0 });
               }}
-              className={`flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors ${tab === t ? 'text-white' : 'text-subtle'}`}
+              className={`flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors ${tab === t ? 'text-fg' : 'text-subtle'}`}
             >
               <Icon className={`h-5 w-5 ${tab === t ? 'text-hot' : ''}`} aria-hidden />
               {label}
@@ -923,7 +924,7 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
           <div
             key={t.id}
             className={`rise rounded-xl border px-4 py-3 text-sm shadow-2xl backdrop-blur ${
-              t.tone === 'ok' ? 'border-emerald-500/30 bg-panel/95' : t.tone === 'warn' ? 'border-warm/50 bg-panel/95' : 'border-hot/60 bg-panel/95'
+              t.tone === 'ok' ? 'border-emerald-300 bg-white/95' : t.tone === 'warn' ? 'border-amber-300 bg-white/95' : 'border-red-300 bg-white/95'
             }`}
           >
             {t.text}

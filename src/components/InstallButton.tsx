@@ -18,7 +18,7 @@ export function IosInstallDialog({ onClose }: { onClose(): void }) {
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 pb-safe sm:items-center" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-4 pb-safe sm:items-center" onClick={onClose}>
       <div className="card rise w-full max-w-sm p-5 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="ios-install-title" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start gap-3">
           <img src="./icons/icon-192.png" alt="" className="h-12 w-12 rounded-xl" />
@@ -35,8 +35,8 @@ export function IosInstallDialog({ onClose }: { onClose(): void }) {
         <ol className="mt-5 space-y-3 text-sm">
           {steps.map(([icon, text], i) => (
             <li key={i} className="flex items-start gap-3">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-line bg-panel-2 text-zinc-200">{icon}</span>
-              <span className="pt-1 text-zinc-300">{text}</span>
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-hot/10 text-hot">{icon}</span>
+              <span className="pt-1 text-slate-700">{text}</span>
             </li>
           ))}
         </ol>
