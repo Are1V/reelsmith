@@ -175,6 +175,35 @@ test('safe-zone guides warn when captions sit under the platform UI', async ({ p
   await expect(guides).toBeHidden();
 });
 
+test('playing never scrolls the page away from the video; only the transcript follows along', async ({ page }) => {
+  // A long transcript, so the transcript box itself has to scroll as the words go by.
+  const words = Array.from({ length: 400 }, (_, i) => `word${i}`);
+  const stamp = (t: number) => `00:00:${t.toFixed(3).padStart(6, '0').replace('.', ',')}`;
+  const step = 8.4 / words.length;
+  const srt = test.info().outputPath('long.srt');
+  fs.writeFileSync(srt, words.map((w, i) => `${i + 1}\n${stamp(0.3 + i * step)} --> ${stamp(0.3 + (i + 0.9) * step)}\n${w}\n`).join('\n'));
+  const video = await makeVideo(page);
+  await page.goto('/');
+  await page.locator('input[type=file]').first().setInputFiles(video);
+  await expect(page.getByRole('button', { name: /Transcribe/ })).toBeEnabled();
+  await page.locator('input[accept=".srt,.vtt,text/vtt"]').setInputFiles(srt);
+  await expect(page.getByText(/Imported 400 words/)).toBeVisible();
+
+  // Watching from the top of the page, near the end of the video, where the words are far down the transcript.
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+    document.querySelector('video')!.currentTime = 7;
+  });
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  await page.waitForTimeout(1500);
+  const after = await page.evaluate(() => ({
+    page: window.scrollY,
+    transcript: document.querySelector('[data-i]')!.closest('.overflow-y-auto')!.scrollTop,
+  }));
+  expect(after.page, 'the page stays where the user is watching').toBe(0);
+  expect(after.transcript, 'the transcript scrolls itself to the spoken word').toBeGreaterThan(0);
+});
+
 test('captions can be dragged anywhere and resized from their corner', async ({ page }) => {
   await open(page, files().audio);
   const preview = page.getByTestId('preview');

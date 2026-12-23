@@ -172,10 +172,24 @@ export default function Transcript({ words, activeIdx, playing, clip, cutOpts, c
     };
   }, [dragTo, words, mode, onSeek, onSelect, onCut]);
 
-  // Follow the playhead while playing.
+  // Follow the playhead while playing, inside the transcript box only. (scrollIntoView would also
+  // scroll the page, pulling it away from the video the user is watching.) Following pauses for a
+  // few seconds after the user scrolls or touches the transcript, so it never fights them.
+  const touched = useRef(0);
+  const holdFollow = useCallback(() => {
+    touched.current = Date.now();
+  }, []);
   useEffect(() => {
-    if (!playing || activeIdx < 0) return;
-    box.current?.querySelector(`[data-i="${activeIdx}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    const el = box.current;
+    if (!playing || activeIdx < 0 || !el || Date.now() - touched.current < 4000) return;
+    const word = el.querySelector<HTMLElement>(`[data-i="${activeIdx}"]`);
+    if (!word) return;
+    const b = el.getBoundingClientRect();
+    const w = word.getBoundingClientRect();
+    if (w.top >= b.top + 24 && w.bottom <= b.bottom - 24) return;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Bring the word to about a third of the way down, so the next lines are visible too.
+    el.scrollTo({ top: el.scrollTop + (w.top - b.top) - b.height / 3, behavior: reduced ? 'auto' : 'smooth' });
   }, [activeIdx, playing]);
 
   // Stable handlers so memoised paragraphs only re-render when their own words change state.
@@ -280,7 +294,14 @@ export default function Transcript({ words, activeIdx, playing, clip, cutOpts, c
               : 'Tap the first word of a clip, then the last. Double-tap a word to fix it.'
             : 'Click a word to jump there, drag across words to make a clip, double-click a word to fix it.'}
       </p>
-      <div ref={box} className="max-h-[50vh] min-h-[200px] flex-1 select-none overflow-y-auto p-4 text-[15px] lg:max-h-[60vh]">
+      <div
+        ref={box}
+        className="max-h-[50vh] min-h-[200px] flex-1 select-none overflow-y-auto overscroll-contain p-4 text-[15px] lg:max-h-[60vh]"
+        onWheel={holdFollow}
+        onTouchMove={holdFollow}
+        onPointerDown={holdFollow}
+        onKeyDown={holdFollow}
+      >
         {paras.map((para) => {
           const has = (i: number) => i >= para.from && i < para.to;
           const overlaps = selTo >= para.from && selFrom < para.to;
