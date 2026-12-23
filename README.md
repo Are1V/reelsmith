@@ -155,9 +155,9 @@ signs and verifies the app, then attaches `Reelsmith.apk` (direct install) and `
 Release. The website's download button always points to the latest one.
 
 **Signing key:** the upload key lives outside the repository, in `~/reelsmith-android-signing/` on the machine that
-created it, and in these encrypted repository secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
-`ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. The repository variable `ANDROID_CERT_SHA256` holds its fingerprint, and
-every build is checked against it. **Back the key up somewhere safe**: Android only installs updates signed with the
+created it, and in these encrypted repository secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` and
+`ANDROID_KEY_PASSWORD`. The repository variables `ANDROID_KEY_ALIAS` and `ANDROID_CERT_SHA256` hold its alias and
+fingerprint, and every build is checked against the fingerprint. **Back the key up somewhere safe**: Android only installs updates signed with the
 same key.
 
 **Google Play:** create a developer account (a one-time $25), make an app with the package name

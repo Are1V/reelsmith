@@ -53,7 +53,8 @@ jobs:
           VERSION_CODE: ${{ steps.version.outputs.code }}
           ANDROID_KEYSTORE_FILE: ${{ env.SIGNED == 'true' && format('{0}/upload.p12', runner.temp) || '' }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          # Not secret, and a secret's value is masked everywhere in the logs (including in the package name).
+          ANDROID_KEY_ALIAS: ${{ vars.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew --no-daemon --stacktrace assembleRelease bundleRelease
 

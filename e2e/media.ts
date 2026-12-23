@@ -70,11 +70,12 @@ export function files() {
 export async function makeVideo(page: Page): Promise<string> {
   const { audio, video } = files();
   if (fs.existsSync(video)) return video;
-  await page.route('**/__fixture.wav', (r) => r.fulfill({ body: fs.readFileSync(audio), contentType: 'audio/wav' }));
   await page.goto('/');
-  const b64 = await page.evaluate(async () => {
+  // The audio goes in as bytes, not over the network: the app's service worker may already control
+  // the page, and requests it makes can't be intercepted by the test.
+  const b64 = await page.evaluate(async (wav) => {
     const ac = new AudioContext();
-    const buf = await ac.decodeAudioData(await (await fetch('/__fixture.wav')).arrayBuffer());
+    const buf = await ac.decodeAudioData(Uint8Array.from(atob(wav), (c) => c.charCodeAt(0)).buffer);
     const c = document.createElement('canvas');
     c.width = 1280;
     c.height = 720;
@@ -111,7 +112,7 @@ export async function makeVideo(page: Page): Promise<string> {
     let s = '';
     for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
     return btoa(s);
-  });
+  }, fs.readFileSync(audio).toString('base64'));
   fs.writeFileSync(video, Buffer.from(b64, 'base64'));
   return video;
 }
