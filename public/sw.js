@@ -1,7 +1,25 @@
-// Offline support, and "Share → Reelsmith" for the installed app.
+// Offline support, multi-core AI, and "Share → Reelsmith" for the installed app.
 // App files are cached as they load; AI models are cached separately by Transformers.js
 // (Cache API), so after one successful run Reelsmith works without internet.
-const CACHE = 'reelsmith-v3';
+const CACHE = 'reelsmith-v4';
+
+// Cross-origin isolation. GitHub Pages can't send these headers, so the worker adds them to
+// everything it serves. They let the speech and translation engines use several processor
+// cores (SharedArrayBuffer), which makes them several times faster on devices without a
+// usable GPU, like most budget phones. The app loads nothing cross-origin except CORS
+// requests (AI models, license checks), which these headers allow.
+const ISOLATION = {
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Embedder-Policy': 'require-corp',
+  'Cross-Origin-Resource-Policy': 'same-origin',
+};
+function isolate(res) {
+  // Only our own readable responses; redirects, opaque and error responses pass through as they are.
+  if (!res || res.type !== 'basic' || !res.ok) return res;
+  const headers = new Headers(res.headers);
+  for (const [name, value] of Object.entries(ISOLATION)) headers.set(name, value);
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+}
 // A video shared from another app waits here, on this device, until the page picks it up.
 // Keep both names in step with src/lib/inbox.ts.
 const INBOX = 'reelsmith-inbox';
@@ -64,9 +82,14 @@ self.addEventListener('fetch', (e) => {
 
   // Pages: network first so updates ship immediately, cache as fallback.
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then((r) => put(req, r)).catch(() => caches.match(req).then((r) => r || caches.match('./'))));
+    e.respondWith(
+      fetch(req)
+        .then((r) => put(req, r))
+        .catch(() => caches.match(req).then((r) => r || caches.match('./')))
+        .then(isolate),
+    );
     return;
   }
   // Hashed assets never change: cache first.
-  e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((r) => put(req, r))));
+  e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((r) => put(req, r))).then(isolate));
 });

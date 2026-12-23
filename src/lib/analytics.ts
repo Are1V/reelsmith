@@ -28,6 +28,8 @@ const pending: [string, Props | undefined][] = [];
 function inject(src: string, attrs: Record<string, string>, onload?: () => void) {
   const s = document.createElement('script');
   s.defer = true;
+  // CORS mode: the page is cross-origin isolated (see public/sw.js), which blocks no-cors scripts from other sites.
+  s.crossOrigin = 'anonymous';
   s.src = src;
   for (const [k, v] of Object.entries(attrs)) s.setAttribute(k, v);
   if (onload) s.onload = onload;

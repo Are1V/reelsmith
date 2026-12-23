@@ -262,7 +262,7 @@ test('captions translate into another language, can be edited, and export as sub
   const panel = page.getByTestId('translate');
   await expect(panel.getByLabel('Translate from')).toHaveValue('en'); // guessed from the transcript
   await panel.getByLabel('Translate to').selectOption('es');
-  await expect(panel).toContainText("browser's built-in translator");
+  await expect(panel).toContainText('Built-in translator');
   await panel.getByRole('button', { name: 'Translate captions' }).click();
   await expect(panel.getByRole('switch')).toHaveAttribute('aria-checked', 'true');
 
@@ -400,6 +400,13 @@ test('transcribes real speech with Whisper', async ({ page }) => {
   (await import('node:fs')).writeFileSync(path, Buffer.from(await res.arrayBuffer()));
 
   await page.goto('/');
+  // As visitors get it: once the service worker serves the page, it is cross-origin isolated (multi-core).
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) await new Promise((r) => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }));
+  });
+  await page.reload();
+  expect(await page.evaluate(() => self.crossOriginIsolated)).toBe(true);
   await page.locator('input[type=file]').first().setInputFiles(path);
   await page.getByLabel('Model').selectOption('tiny');
   await page.getByLabel('Language').selectOption('en');

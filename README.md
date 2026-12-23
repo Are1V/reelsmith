@@ -134,6 +134,33 @@ Reelsmith works with your own files instead: if the video is yours, download it 
 **Models** (downloaded once from Hugging Face, then cached by the browser):
 `onnx-community/whisper-{tiny,base,small}_timestamped`, about 40 / 80 / 250 MB.
 
+## Speed on phones and computers without a strong GPU
+
+- **With a GPU** (WebGPU: Chrome/Edge on most computers, Android 12+ phones, iPhone and iPad on iOS 26) the AI runs
+  on the graphics chip.
+- **Without one** it runs on the processor, using **several cores**. GitHub Pages can't send the cross-origin
+  isolation headers that multi-core WebAssembly needs, so the service worker adds them (`public/sw.js`); on a first
+  visit the page reloads once, before anything is started.
+- **Audio is decoded as a stream** (Mediabunny) instead of loading the whole file, so long videos fit in a phone's
+  memory.
+- Phones start on the **Fast** model (40 MB). Translation's NLLB model (900 MB) is best on a computer.
+
+Measured on one fast processor core per thread, 66 s of speech, model already downloaded:
+
+| | Before (one core) | Now (multi-core) |
+|---|---|---|
+| Fast model | 6.1 s | 3.5 s |
+| Balanced model | 10.5 s | 5.0 s |
+
+| Decoding a 2 h 45 min, 1.9 GB recording | Peak memory |
+|---|---|
+| Before (whole file at once) | about 10 GB |
+| Now (streamed) | about 1.1 GB |
+
+Budget phone cores are roughly 6–10× slower than a desktop core, so expect around 20–40 s per minute of speech with
+the Fast model when the phone has no usable GPU (about twice that before multi-core). Mid-range phones take a few
+seconds per minute. Export uses the phone's hardware video encoder and is fast everywhere.
+
 ## Browser support
 
 | Browser | Transcription | Export |

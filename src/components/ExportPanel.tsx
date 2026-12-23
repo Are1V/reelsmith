@@ -98,8 +98,8 @@ export default function ExportPanel(p: Props) {
           </>
         ) : (
           <p className="text-sm text-muted">
-            Exporting the <b className="text-fg">whole {p.audioOnly ? 'file as an audiogram' : 'video'}</b>
-            {cut && <span className="text-emerald-700"> ({p.outDuration.toFixed(1)}s after cuts)</span>}. To make a clip, select words in the transcript, pick a Hook Radar moment, or set a start and end while playing.
+            <b className="text-fg">Whole {p.audioOnly ? 'audio' : 'video'}</b>
+            {cut && <span className="text-emerald-700"> · {p.outDuration.toFixed(1)}s after cuts</span>}
           </p>
         )}
       </div>
@@ -107,7 +107,6 @@ export default function ExportPanel(p: Props) {
       <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm">
         <input type="checkbox" className="h-4 w-4" checked={p.hd && p.isPro} onChange={(e) => (p.isPro ? p.onHd(e.target.checked) : p.onUpgrade('1080p'))} />
         1080p {!p.isPro && <Pro />}
-        <span className="text-xs text-muted">Free exports are 720p, never watermarked</span>
       </label>
 
       {p.exporting ? (

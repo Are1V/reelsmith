@@ -624,9 +624,7 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
                   <div className="h-full bg-hot transition-all duration-300" style={{ width: `${prog.total ? pct : loadPct}%` }} />
                 </div>
                 <p className="mt-1.5 text-xs text-muted">
-                  {prog.total
-                    ? `Transcribing: ${pct}%. Words appear below as they are recognised.`
-                    : `Loading the AI model${device ? (device === 'webgpu' ? ' on your graphics card' : ' on the processor (slower; Chrome and Edge can use the graphics card)') : ''}: ${Math.round(loadPct)}%. It downloads once, then stays cached.`}
+                  {prog.total ? `Transcribing… ${pct}%` : `Loading the AI model… ${Math.round(loadPct)}%`}
                 </p>
               </div>
             )}
@@ -708,9 +706,8 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
               <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-line bg-panel-2">
                 <Captions className="h-5 w-5 text-hot" aria-hidden />
               </div>
-              <p className="font-semibold">Ready when you are</p>
-              <p className="max-w-md text-sm text-muted">
-                Press <b className="font-medium text-fg">Transcribe</b> to create word-timed subtitles. The AI runs on this device, so your video is never uploaded.
+              <p className="text-sm text-muted">
+                Press <b className="font-medium text-fg">Transcribe</b> to start
               </p>
             </div>
           )}
@@ -735,7 +732,7 @@ export default function Workspace({ file, isPro, onUpgrade, onClose }: Props) {
               onCaptionScale={(scale) => setTweaks((t) => ({ ...t, scale: Math.round(scale * 100) / 100 }))}
             />
             {captionsOn && words.length > 0 && (
-              <p className="mt-2 text-center text-[11px] text-muted">Drag the captions to move them. Drag their corner, or pinch, to resize.</p>
+              <p className="mt-2 text-center text-[11px] text-muted">Drag captions to move · corner to resize</p>
             )}
             <div className="mt-4 grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="Aspect ratio">
               {(['9:16', '1:1', '4:5', '16:9'] as Aspect[]).map((a) => (

@@ -26,7 +26,6 @@ export function IosInstallDialog({ onClose }: { onClose(): void }) {
             <h2 id="ios-install-title" className="font-semibold">
               Add Reelsmith to your Home Screen
             </h2>
-            <p className="hint mt-0.5">iPhone and iPad install apps from the web through Safari.</p>
           </div>
           <button className="btn-quiet h-8 w-8 !p-0" onClick={onClose} aria-label="Close">
             <X className="h-4 w-4" />

@@ -96,7 +96,6 @@ export default function TranslatePanel({ heard, spokenLanguage, translation, sho
           </label>
         )}
       </div>
-      <p className="hint mt-1">Translate the captions into any of {LANGUAGES.length} languages, on this device.</p>
 
       <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
         <select
@@ -125,14 +124,8 @@ export default function TranslatePanel({ heard, spokenLanguage, translation, sho
         </select>
       </div>
 
-      {engine && !work && from !== to && (
-        <p className="hint mt-2">
-          {engine === 'browser'
-            ? "Uses your browser's built-in translator, on this device."
-            : cached
-              ? "Uses Reelsmith's translation model, already on this device."
-              : `The first translation downloads Reelsmith's translation model (about ${NLLB_DOWNLOAD_MB} MB) once. After that it works offline. A computer on Wi-Fi is best.`}
-        </p>
+      {engine && !work && from !== to && (engine === 'browser' || !cached) && (
+        <p className="hint mt-2">{engine === 'browser' ? 'Built-in translator' : `First use downloads ${NLLB_DOWNLOAD_MB} MB, then works offline`}</p>
       )}
 
       {work ? (

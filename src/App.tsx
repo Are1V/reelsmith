@@ -104,6 +104,11 @@ export default function App() {
     void revalidate().then(setPro);
   }, []);
 
+  // Tells main.tsx not to reload the page (for multi-core AI) while a project is open.
+  useEffect(() => {
+    document.documentElement.dataset.editing = file ? '1' : '';
+  }, [file]);
+
   const home = () => {
     closeLegal();
     setFile(null);

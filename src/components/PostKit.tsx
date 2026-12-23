@@ -77,11 +77,10 @@ export default function PostKitPanel({ kit, scope, onCopy }: Props) {
           <Megaphone className="h-4 w-4 text-muted" aria-hidden />
           Post kit
         </span>
-        <span className="text-[11px] text-muted">Written on your device, from this {scope}</span>
       </div>
 
       {empty ? (
-        <p className="mt-2 text-sm text-muted">Nothing is said in this {scope} yet, so there's nothing to write about.</p>
+        <p className="mt-2 text-sm text-muted">Nothing is said in this {scope} yet.</p>
       ) : (
         <>
           <div className="segmented mt-3 grid grid-cols-3" role="tablist" aria-label="Platform">

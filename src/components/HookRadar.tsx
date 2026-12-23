@@ -55,11 +55,10 @@ export default function HookRadar({ heat, suggestions, duration, time, clip, isP
   return (
     <div className="card p-4">
       <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="label flex items-center gap-2">
+        <span className="label flex items-center gap-2" title="Deeper blue = more clip-worthy (energy, pace, hook words). Click to jump there.">
           <Radar className="h-4 w-4 text-muted" aria-hidden />
           Hook Radar
         </span>
-        <span className="hint">Deeper blue means more clip-worthy, from energy, pace and hook words. Tap to jump there.</span>
       </div>
       <canvas
         ref={canvas}

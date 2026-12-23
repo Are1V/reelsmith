@@ -286,13 +286,13 @@ export default function Transcript({ words, activeIdx, playing, clip, cutOpts, c
       <p className="border-b border-line px-4 py-2 text-xs text-muted" aria-live="polite">
         {mode === 'cut'
           ? coarse
-            ? 'Tap words to cut them from the clip. Tap again to bring them back.'
-            : 'Click or drag across words to cut them from the clip. Click again to bring them back.'
+            ? 'Tap words to cut them'
+            : 'Click or drag words to cut them'
           : coarse
             ? anchor !== null
-              ? 'Now tap the last word of your clip. Tap the first word again to cancel.'
-              : 'Tap the first word of a clip, then the last. Double-tap a word to fix it.'
-            : 'Click a word to jump there, drag across words to make a clip, double-click a word to fix it.'}
+              ? 'Now tap the last word of your clip.'
+              : 'Tap the first and last word of a clip'
+            : 'Drag across words to make a clip · double-click to fix a word'}
       </p>
       <div
         ref={box}

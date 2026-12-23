@@ -58,7 +58,7 @@ function Waveform({ env, time, duration, onSeek }: { env: Float32Array; time: nu
     <div className="w-full px-4 py-6">
       <p className="mb-3 flex items-center justify-center gap-1.5 text-center text-xs text-muted">
         <AudioLines className="h-4 w-4" aria-hidden />
-        Audio file: it exports as an animated audiogram
+        Audiogram
       </p>
       <canvas ref={canvas} className="h-28 w-full cursor-pointer touch-none" onPointerDown={seek} onPointerMove={seek} aria-label="Waveform: click to seek" />
     </div>

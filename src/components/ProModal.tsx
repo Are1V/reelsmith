@@ -84,7 +84,7 @@ export default function ProModal({ isPro, plan: initial, message, onChange, onCl
             <h2 id="pro-title" className="text-xl font-semibold tracking-tight">
               Reelsmith Pro
             </h2>
-            <p className="hint mt-1">The free plan stays free: unlimited, with no watermark. Pro adds more and funds development.</p>
+            <p className="hint mt-1">Free stays unlimited. Pro adds more.</p>
           </div>
           <button className="btn-quiet h-8 w-8 !p-0" onClick={onClose} aria-label="Close">
             <X className="h-4 w-4" />

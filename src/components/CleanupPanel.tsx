@@ -59,9 +59,7 @@ export default function CleanupPanel({ opts, before, after, fillers, handCuts, o
             <span className="rounded-md bg-emerald-50 px-2 py-1 font-medium text-emerald-700" data-testid="saved">
               −{saved.toFixed(1)} s · {Math.round((saved / Math.max(0.1, before)) * 100)}% tighter
             </span>
-          ) : (
-            <span className="text-muted">Tip: “Cut words” in the transcript removes any word you choose</span>
-          )}
+          ) : null}
         </div>
       </div>
     </div>

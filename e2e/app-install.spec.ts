@@ -57,6 +57,25 @@ test('installable: a valid manifest, and every icon and screenshot loads at its 
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /og\.png$/);
 });
 
+test('the service worker makes the app cross-origin isolated (multi-core AI), and everything still works', async ({ page }) => {
+  await page.goto('/');
+  expect(await page.evaluate(() => self.crossOriginIsolated)).toBe(false);
+  await controlled(page);
+  await page.reload();
+  expect(await page.evaluate(() => ({ isolated: self.crossOriginIsolated, sab: typeof SharedArrayBuffer }))).toEqual({ isolated: true, sab: 'function' });
+
+  // Open a file, import subtitles and export a real MP4 under the stricter policies.
+  await page.locator('input[type=file]').first().setInputFiles(files().audio);
+  await expect(page.getByRole('button', { name: /Transcribe/ })).toBeEnabled();
+  await page.locator('input[accept=".srt,.vtt,text/vtt"]').setInputFiles(files().srt);
+  await expect(page.getByText(/Imported 9 words/)).toBeVisible();
+  const download = page.waitForEvent('download', { timeout: 120_000 });
+  await page.getByRole('button', { name: /^Export (clip|video|audiogram)/ }).click();
+  const d = await download;
+  expect(d.suggestedFilename()).toMatch(/\.mp4$/);
+  expect(fs.statSync((await d.path())!).size).toBeGreaterThan(10_000);
+});
+
 test('a video shared from another app opens in the editor', async ({ page }) => {
   await page.goto('/');
   await controlled(page);

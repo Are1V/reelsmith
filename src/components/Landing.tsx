@@ -36,33 +36,24 @@ import { PRO_FEATURES } from './ProModal';
 import { GithubIcon, Logo } from './ui';
 
 const STEPS: [string, string][] = [
-  ['Open a video', 'A lecture, podcast, interview or vlog, in any of 90+ languages. Long recordings are fine.'],
-  ['Get a transcript', 'Whisper runs on your device and writes word-timed subtitles while you watch.'],
-  ['Export your clips', 'Pick a moment, choose a caption style and download an MP4 for TikTok, Reels or Shorts.'],
+  ['Open a video', 'Any length, 90+ languages.'],
+  ['Get a transcript', 'Word by word, on your device.'],
+  ['Export your clips', 'Pick a moment, style it, download.'],
 ];
 
 const FEATURES: [LucideIcon, string, string][] = [
-  [Radar, 'Hook Radar', 'Every sentence is scored for energy, pace and hook language, so the strongest moments come first, with the reasons shown.'],
-  [Scissors, 'Jump cuts in one click', 'Remove long pauses and filler words like “um” automatically. Audio, captions and preview all follow the cuts.'],
-  [Captions, 'Animated captions', 'Eight styles you can drag anywhere and resize, like in a video editor, exported exactly as previewed. Reframe to 9:16, 1:1, 4:5 or 16:9.'],
-  [Languages, 'Transcribe and translate', 'Subtitles in 90+ spoken languages, translated into 59 on your device, with correct right-to-left layout for Arabic, Persian, Pashto and Urdu.'],
-  [Megaphone, 'Post kit', 'A title, caption and hashtags for TikTok, Reels and Shorts, written from what was actually said in the clip.'],
-  [LayoutTemplate, 'Safe-zone guides', 'See where each app places its buttons and text, so your captions never end up underneath them.'],
-];
-
-const ALSO = [
-  'Edit by text: select words to make a clip',
-  'Audiograms for podcasts and voice notes',
-  'Headline and progress bar',
-  'SRT, VTT and TXT subtitle files',
-  'Import subtitles you already have',
-  'Autosave, undo and offline mode',
+  [Radar, 'Hook Radar', 'Finds your strongest moments.'],
+  [Scissors, 'Jump cuts in one click', 'Removes pauses and “um”s.'],
+  [Captions, 'Animated captions', '8 styles. Drag and resize anywhere.'],
+  [Languages, 'Transcribe and translate', '90+ languages in, 59 out, right-to-left too.'],
+  [Megaphone, 'Post kit', 'Titles and hashtags for every platform.'],
+  [LayoutTemplate, 'Safe-zone guides', 'Captions clear of TikTok, Reels and Shorts buttons.'],
 ];
 
 const PRIVACY: [LucideIcon, string, string][] = [
-  [CloudOff, 'Nothing is uploaded', 'Transcription and rendering run in your browser. Your files never reach a server.'],
-  [UserX, 'No account', 'There is nothing to sign up for, so there is no profile to leak.'],
-  [WifiOff, 'Works offline', 'After the first run, the app and the AI model stay cached on your device.'],
+  [CloudOff, 'Nothing is uploaded', 'Your files never reach a server.'],
+  [UserX, 'No account', 'Nothing to sign up for, nothing to leak.'],
+  [WifiOff, 'Works offline', 'After the first run.'],
 ];
 
 const COMPARE: [string, string, string][] = [
@@ -157,10 +148,7 @@ export default function Landing({ onFile, onUpgrade }: Props) {
           <h1 className="mt-6 text-4xl font-semibold leading-[1.08] tracking-tight text-balance sm:text-5xl lg:text-[3.5rem]">
             Turn long videos into short clips with captions
           </h1>
-          <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted">
-            Reelsmith transcribes your video on your own computer or phone, finds the moments worth sharing and exports vertical clips with animated
-            captions. Free, with no account and no watermark.
-          </p>
+          <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted">AI captions and vertical clips, made on your device. Free, no watermark.</p>
 
           <div
             onDragOver={(e) => {
@@ -192,7 +180,7 @@ export default function Landing({ onFile, onUpgrade }: Props) {
             </span>
             <span className="min-w-0">
               <span className="block font-semibold">{drag ? 'Drop to open' : 'Choose a video or drop it here'}</span>
-              <span className="block text-sm text-muted">MP4, MOV, WebM, MKV or audio. The file stays on this device.</span>
+              <span className="block text-sm text-muted">Video or audio · never uploaded</span>
             </span>
             <input ref={input} type="file" accept="video/*,audio/*,.mkv" hidden onChange={(e) => pick(e.target.files, 'picker')} />
           </div>
@@ -236,7 +224,7 @@ export default function Landing({ onFile, onUpgrade }: Props) {
 
           {recent.length > 0 && (
             <div className="mt-8">
-              <p className="hint mb-2">Recent projects. Open the same file again to continue where you left off.</p>
+              <p className="hint mb-2" title="Open the same file again to continue where you left off">Recent</p>
               <div className="flex flex-wrap gap-2">
                 {recent.map((p) => (
                   <span key={p.key} className="flex items-center gap-2 rounded-lg border border-line bg-panel py-1.5 pl-3 pr-1.5 text-xs">
@@ -290,10 +278,7 @@ export default function Landing({ onFile, onUpgrade }: Props) {
       </Section>
 
       <Section id="features" tint>
-        <div className="max-w-2xl">
-          <h2 className="section-title">Everything you need to post a clip</h2>
-          <p className="mt-3 text-muted">From a long recording to a captioned vertical video, without leaving your browser.</p>
-        </div>
+        <h2 className="section-title">Everything you need to post a clip</h2>
         <div className="mt-10 grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map(([Icon, title, body]) => (
             <div key={title} className="bg-panel p-6">
@@ -303,23 +288,12 @@ export default function Landing({ onFile, onUpgrade }: Props) {
             </div>
           ))}
         </div>
-        <ul className="mt-8 grid gap-x-8 gap-y-2.5 text-sm text-muted sm:grid-cols-2 lg:grid-cols-3">
-          {ALSO.map((x) => (
-            <li key={x} className="flex items-center gap-2">
-              <Check className="h-4 w-4 shrink-0 text-subtle" aria-hidden />
-              {x}
-            </li>
-          ))}
-        </ul>
       </Section>
 
       <Section id="private" className="grid gap-12 lg:grid-cols-2">
         <div>
           <h2 className="section-title">Private by design</h2>
-          <p className="mt-3 text-muted">
-            Most clip tools upload your footage to their servers. Reelsmith does the work inside your browser, so your videos, transcripts and edits stay on
-            your device.
-          </p>
+          <p className="mt-3 text-muted">Your videos never leave your device.</p>
           <ul className="mt-8 space-y-6">
             {PRIVACY.map(([Icon, title, body]) => (
               <li key={title} className="flex gap-4">
@@ -339,11 +313,9 @@ export default function Landing({ onFile, onUpgrade }: Props) {
               <div>
                 <h3 className="font-medium">Open source</h3>
                 <p className="mt-0.5 text-sm leading-relaxed text-muted">
-                  Anyone can{' '}
                   <a className="text-fg underline underline-offset-2 hover:text-hot" href={REPO_URL} target="_blank" rel="noreferrer">
-                    read the code
-                  </a>{' '}
-                  that runs on your device.
+                    Read the code
+                  </a>
                 </p>
               </div>
             </li>
@@ -381,26 +353,22 @@ export default function Landing({ onFile, onUpgrade }: Props) {
 
       <Section id="apps" tint>
         <h2 className="section-title">On your phone and your computer</h2>
-        <p className="mt-3 max-w-2xl text-muted">Install Reelsmith like any other app. It opens instantly, works offline and keeps your files on the device.</p>
+
         <div className="mt-10 grid gap-4 md:grid-cols-3">
           <div className="card flex flex-col p-6">
             <Smartphone className="h-6 w-6 text-hot" aria-hidden />
             <h3 className="mt-4 font-semibold">Android</h3>
-            <p className="mt-1.5 flex-1 text-sm leading-relaxed text-muted">
-              Get the app, then share any video from your gallery or camera straight into Reelsmith.
-            </p>
+            <p className="mt-1.5 flex-1 text-sm leading-relaxed text-muted">Share videos straight from your gallery.</p>
             <a className="btn-primary mt-5 w-full" href={PLAY_STORE_URL || ANDROID_APK_URL} onClick={() => track('Android download', { store: PLAY_STORE_URL ? 'play' : 'apk' })}>
               <Download className="h-4 w-4" aria-hidden />
               {PLAY_STORE_URL ? 'Get it on Google Play' : 'Download for Android'}
             </a>
-            {!PLAY_STORE_URL && <p className="hint mt-2 text-center">Signed APK. Your phone may ask you to allow installs from your browser.</p>}
+            {!PLAY_STORE_URL && <p className="hint mt-2 text-center">Allow installs from your browser if asked</p>}
           </div>
           <div className="card flex flex-col p-6">
             <TabletSmartphone className="h-6 w-6 text-hot" aria-hidden />
             <h3 className="mt-4 font-semibold">iPhone and iPad</h3>
-            <p className="mt-1.5 flex-1 text-sm leading-relaxed text-muted">
-              Add Reelsmith to your Home Screen from Safari. It opens full screen and saves clips straight to Photos.
-            </p>
+            <p className="mt-1.5 flex-1 text-sm leading-relaxed text-muted">Add to Home Screen from Safari.</p>
             <button className="btn-ghost mt-5 w-full" onClick={() => setIosHelp(true)}>
               <Plus className="h-4 w-4" aria-hidden />
               How to install on iPhone
@@ -409,16 +377,14 @@ export default function Landing({ onFile, onUpgrade }: Props) {
           <div className="card flex flex-col p-6">
             <Monitor className="h-6 w-6 text-hot" aria-hidden />
             <h3 className="mt-4 font-semibold">Windows, Mac and Linux</h3>
-            <p className="mt-1.5 flex-1 text-sm leading-relaxed text-muted">
-              Install from Chrome or Edge. Reelsmith gets its own window, and your video files get an “Open with Reelsmith” option.
-            </p>
+            <p className="mt-1.5 flex-1 text-sm leading-relaxed text-muted">Install from Chrome or Edge.</p>
             {install.state === 'prompt' ? (
               <div className="mt-5">
                 <InstallButton className="btn-ghost w-full" />
               </div>
             ) : (
               <p className="hint mt-5 rounded-lg border border-line bg-panel-2 p-3 text-center">
-                {install.state === 'installed' ? 'Reelsmith is installed on this device.' : 'In Chrome or Edge, use the install icon in the address bar.'}
+                {install.state === 'installed' ? 'Installed' : 'Use the install icon in the address bar'}
               </p>
             )}
           </div>
@@ -428,7 +394,7 @@ export default function Landing({ onFile, onUpgrade }: Props) {
       <Section id="pricing">
         <div className="mx-auto max-w-2xl text-center">
           <h2 className="section-title">Pricing</h2>
-          <p className="mt-3 text-balance text-muted">The free plan has no limits and no watermark. Pro adds more for people who post every day.</p>
+          <p className="mt-3 text-muted">Free has no limits. Pro adds more.</p>
         </div>
         <div className="mx-auto mt-10 grid max-w-4xl gap-4 md:grid-cols-2">
           <div className="card flex flex-col p-6 sm:p-8">
