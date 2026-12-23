@@ -158,8 +158,8 @@ Measured on one fast processor core per thread, 66 s of speech, model already do
 | Now (streamed) | about 1.1 GB |
 
 Budget phone cores are roughly 6–10× slower than a desktop core, so expect around 20–40 s per minute of speech with
-the Fast model when the phone has no usable GPU (about twice that before multi-core). Mid-range phones take a few
-seconds per minute. Export uses the phone's hardware video encoder and is fast everywhere.
+the Fast model when the phone has no usable GPU (about twice that before multi-core). Mid-range phones take about
+10 seconds per minute. Export uses the phone's hardware video encoder and is fast everywhere.
 
 ## Browser support
 
